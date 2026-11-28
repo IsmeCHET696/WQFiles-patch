@@ -1171,3 +1171,4 @@
 "This folder's permissions can't be changed: it holds an app's or the system's data." = "无法更改此文件夹的权限：它包含应用或系统的数据。";
 "Only the permissions of files and folders can be changed." = "只能更改文件和文件夹的权限。";
 "The item changed while its permissions were being changed." = "更改权限时该项目发生了变化。";
+"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here." = "此备份是在 WQ Files 0.9.31 之前创建的，因此无法显示哪些文件被修改。较新的备份会在此列出这些文件。";

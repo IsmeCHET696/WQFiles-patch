@@ -1171,3 +1171,4 @@
 "This folder's permissions can't be changed: it holds an app's or the system's data." = "Bu klasörün izinleri değiştirilemez: bir uygulamanın veya sistemin verilerini içeriyor.";
 "Only the permissions of files and folders can be changed." = "Yalnızca dosyaların ve klasörlerin izinleri değiştirilebilir.";
 "The item changed while its permissions were being changed." = "Öğe, izinleri değiştirilirken değişti.";
+"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here." = "Bu yedek WQ Files 0.9.31'den önce oluşturuldu, bu yüzden hangi dosyaların değiştiği gösterilemiyor. Daha yeni yedekler bunları burada listeler.";

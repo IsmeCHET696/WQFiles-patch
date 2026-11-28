@@ -1171,3 +1171,4 @@
 "This folder's permissions can't be changed: it holds an app's or the system's data." = "ไม่สามารถเปลี่ยนสิทธิ์ของโฟลเดอร์นี้ได้: มีข้อมูลของแอปหรือระบบอยู่";
 "Only the permissions of files and folders can be changed." = "เปลี่ยนสิทธิ์ได้เฉพาะไฟล์และโฟลเดอร์เท่านั้น";
 "The item changed while its permissions were being changed." = "รายการเปลี่ยนไประหว่างที่กำลังเปลี่ยนสิทธิ์";
+"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here." = "ข้อมูลสำรองนี้สร้างก่อน WQ Files 0.9.31 จึงแสดงไม่ได้ว่าไฟล์ใดเปลี่ยนไป ข้อมูลสำรองที่ใหม่กว่าจะแสดงรายการไฟล์ไว้ที่นี่";

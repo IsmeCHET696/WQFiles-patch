@@ -1713,6 +1713,9 @@ static void wq_import_discard_copy(NSURL *url)
            what.length ? what : parts);
     NSString *body = WQLocalizedFormat(@"The files in %@ of this backup changed after WQ Files made it, for example because files from another backup were put in. Restore the backup as it is now? The app's current data is still backed up first.", parts);
     if (what.length) body = [body stringByAppendingFormat:@"\n\n%@", what];
+    // Backups made before 0.9.31 have no file list, so there's nothing to name.
+    if (lines.count < sorted.count)
+        body = [body stringByAppendingFormat:@"\n\n%@", WQLocalized(@"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here.")];
     UIAlertController *alert = wq_alert_controller(@"Backup was edited", body, UIAlertControllerStyleAlert);
     [alert addAction:wq_alert_action(WQLocalized(@"Cancel"), UIAlertActionStyleCancel, nil)];
     [alert addAction:wq_alert_action(WQLocalized(@"Restore Anyway"), UIAlertActionStyleDestructive, ^(UIAlertAction *__unused a) {
@@ -1940,7 +1943,8 @@ static NSDictionary<NSString *, NSDictionary *> *wq_backup_listing(NSString *bac
 // Parts whose contents differ from the manifest (part -> current hash), or
 // nil with an error. Empty when the backup is as it was made. `details`
 // (optional) gets part -> a short summary of the files that differ, from the
-// listing the backup recorded when it was made.
+// listing the backup recorded when it was made; a part without a listing (a
+// backup made before 0.9.31) gets none.
 static NSDictionary<NSString *, NSString *> *wq_backup_edited_parts(NSString *backup, NSString *bundleID, NSDictionary **approved,
                                                                     NSDictionary<NSString *, NSString *> **details, NSString **error)
 {
@@ -1964,7 +1968,7 @@ static NSDictionary<NSString *, NSString *> *wq_backup_edited_parts(NSString *ba
         if ([actual isEqual:hashes[part]]) continue;
         edited[part] = actual;
         if (!listing) {
-            summaries[part] = [NSString stringWithFormat:@"%@: no file listing (backup made by an older version)", part];
+            wq_log(@"  %@: no file listing (backup made before 0.9.31)", part);
             continue;
         }
         NSDictionary *diff = WQAppsSupportListingDiff(before, listing);

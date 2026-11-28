@@ -1171,3 +1171,4 @@
 "This folder's permissions can't be changed: it holds an app's or the system's data." = "Права этой папки нельзя изменить: в ней данные приложения или системы.";
 "Only the permissions of files and folders can be changed." = "Менять можно только права файлов и папок.";
 "The item changed while its permissions were being changed." = "Объект изменился, пока менялись его права.";
+"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here." = "Эта резервная копия создана до WQ Files 0.9.31, поэтому нельзя показать, какие файлы изменились. В более новых копиях они перечислены здесь.";

@@ -1171,3 +1171,4 @@
 "This folder's permissions can't be changed: it holds an app's or the system's data." = "This folder's permissions can't be changed: it holds an app's or the system's data.";
 "Only the permissions of files and folders can be changed." = "Only the permissions of files and folders can be changed.";
 "The item changed while its permissions were being changed." = "The item changed while its permissions were being changed.";
+"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here." = "This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here.";

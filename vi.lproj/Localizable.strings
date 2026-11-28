@@ -1171,3 +1171,4 @@
 "This folder's permissions can't be changed: it holds an app's or the system's data." = "Không thể thay đổi quyền của thư mục này: nó chứa dữ liệu của ứng dụng hoặc hệ thống.";
 "Only the permissions of files and folders can be changed." = "Chỉ có thể thay đổi quyền của tệp và thư mục.";
 "The item changed while its permissions were being changed." = "Mục đã thay đổi trong khi quyền của nó đang được thay đổi.";
+"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here." = "Bản sao lưu này được tạo trước WQ Files 0.9.31 nên không thể cho biết tệp nào đã thay đổi. Các bản sao lưu mới hơn sẽ liệt kê chúng ở đây.";

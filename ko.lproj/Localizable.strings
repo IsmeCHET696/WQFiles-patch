@@ -1171,3 +1171,4 @@
 "This folder's permissions can't be changed: it holds an app's or the system's data." = "이 폴더의 권한은 변경할 수 없습니다: 앱 또는 시스템의 데이터가 들어 있습니다.";
 "Only the permissions of files and folders can be changed." = "파일과 폴더의 권한만 변경할 수 있습니다.";
 "The item changed while its permissions were being changed." = "권한을 변경하는 동안 항목이 바뀌었습니다.";
+"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here." = "이 백업은 WQ Files 0.9.31 이전에 만들어져서 어떤 파일이 바뀌었는지 보여 줄 수 없습니다. 최신 백업은 여기에 표시합니다.";

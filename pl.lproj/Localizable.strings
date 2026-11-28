@@ -1171,3 +1171,4 @@
 "This folder's permissions can't be changed: it holds an app's or the system's data." = "Nie można zmienić uprawnień tego folderu: zawiera dane aplikacji lub systemu.";
 "Only the permissions of files and folders can be changed." = "Można zmieniać tylko uprawnienia plików i folderów.";
 "The item changed while its permissions were being changed." = "Element zmienił się podczas zmiany jego uprawnień.";
+"This backup was made before WQ Files 0.9.31, so it can't show which files changed. Newer backups list them here." = "Ta kopia powstała przed WQ Files 0.9.31, więc nie można pokazać, które pliki się zmieniły. Nowsze kopie wymieniają je tutaj.";
