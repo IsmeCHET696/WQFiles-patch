@@ -742,7 +742,7 @@ UIAlertAction *wq_alert_action(NSString *title, UIAlertActionStyle style, void (
     return [UIAlertAction actionWithTitle:WQLocalized(title) style:style handler:handler];
 }
 
-void wq_alert(UIViewController *host, NSString *title, NSString *message)
+static void wq_alert_attempt(UIViewController *host, NSString *title, NSString *message, int retries)
 {
     if (!host || !host.isViewLoaded || !host.view.window) return;
     UIWindowScene *scene = host.view.window.windowScene;
@@ -750,9 +750,31 @@ void wq_alert(UIViewController *host, NSString *title, NSString *message)
     UINavigationController *nav = host.navigationController;
     if (nav && nav.topViewController != host) return;
     if (host.presentedViewController && !host.presentedViewController.isBeingDismissed) return;
+    UIViewController *presented = host.presentedViewController;
+    if (presented) {
+        // A result can arrive while a sheet is still closing (an import that
+        // fails right after the Files sheet returns, issue #72). Presenting
+        // now is refused and the message would be lost: try again once the
+        // dismissal has finished, with every check above run again.
+        if (retries <= 0) return;
+        void (^again)(void) = ^{ wq_alert_attempt(host, title, message, retries - 1); };
+        id<UIViewControllerTransitionCoordinator> coordinator = presented.transitionCoordinator;
+        if (coordinator)
+            [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> __unused context) {
+                dispatch_async(dispatch_get_main_queue(), again);
+            }];
+        else
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), again);
+        return;
+    }
     UIAlertController *alert = wq_alert_controller(title, message, UIAlertControllerStyleAlert);
     [alert addAction:wq_alert_action(@"OK", UIAlertActionStyleDefault, nil)];
     [host presentViewController:alert animated:YES completion:nil];
+}
+
+void wq_alert(UIViewController *host, NSString *title, NSString *message)
+{
+    wq_alert_attempt(host, title, message, 3);
 }
 
 NSString *wq_size_text(unsigned long long size)

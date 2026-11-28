@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <CommonCrypto/CommonDigest.h>
+#import "WQArchive.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -559,15 +560,18 @@ static inline NSString *WQAppsSupportImportRoot(NSString *dir, NSString **error)
 }
 
 // Every bundle ID the imported data says it belongs to: a WQ Files backup's
-// checklist and a container's metadata file, in that order, without
+// checklist and a container's metadata file (or its unpacked stand-in), in that order, without
 // duplicates. A declaration that is present but not a valid bundle ID is
 // returned in *invalid (as text) instead; callers refuse such data.
 static inline NSArray<NSString *> *WQAppsSupportImportDeclaredBundles(NSString *root, NSString **invalid)
 {
     if (invalid) *invalid = nil;
     NSMutableArray<NSString *> *ids = [NSMutableArray new];
+    // A container metadata file unpacked from a ZIP carries the stand-in
+    // name (see WQArchive.h); it declares the same as the original.
     NSArray *sources = @[@[@".wqbackup.plist", @"BundleID"],
-                         @[@".com.apple.mobile_container_manager.metadata.plist", @"MCMMetadataIdentifier"]];
+                         @[kWQContainerMetadataName, @"MCMMetadataIdentifier"],
+                         @[kWQContainerMetadataStandIn, @"MCMMetadataIdentifier"]];
     for (NSArray *source in sources) {
         NSString *file = [root stringByAppendingPathComponent:source[0]];
         struct stat st;
@@ -609,7 +613,7 @@ static inline NSArray<NSString *> *WQAppsSupportImportIgnored(NSString *root)
 {
     NSMutableArray *ignored = [NSMutableArray new];
     for (NSString *name in [[NSFileManager.defaultManager contentsOfDirectoryAtPath:root error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
-        if ([@[@"Documents", @"Library", @".wqbackup.plist", @".com.apple.mobile_container_manager.metadata.plist", @".DS_Store"] containsObject:name]) continue;
+        if ([@[@"Documents", @"Library", @".wqbackup.plist", kWQContainerMetadataName, kWQContainerMetadataStandIn, @".DS_Store"] containsObject:name]) continue;
         [ignored addObject:name];
     }
     return ignored;

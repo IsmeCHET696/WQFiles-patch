@@ -227,6 +227,13 @@ static void TestImportRoot(void)
     WQCheck([WQAppsSupportImportRoot([base stringByAppendingPathComponent:@"deep"], &error) isEqualToString:deep]);
     WQCheck([WQAppsSupportImportDeclaredBundle(deep) isEqualToString:@"com.example.app"]);
     WQCheck(WQAppsSupportImportDeclaredBundle(direct) == nil);
+    // Issue #72: metadata unpacked from a ZIP carries the stand-in name and
+    // still declares the app; it isn't listed as left out.
+    mk(@"standin/Documents");
+    file([@"standin" stringByAppendingPathComponent:kWQContainerMetadataStandIn], @{@"MCMMetadataIdentifier": @"com.example.other"});
+    NSString *standin = [base stringByAppendingPathComponent:@"standin"];
+    WQCheck([WQAppsSupportImportDeclaredBundle(standin) isEqualToString:@"com.example.other"]);
+    WQCheck(WQAppsSupportImportIgnored(standin).count == 0);
     // CR-06: every declaration counts; conflicts and invalid IDs are visible.
     mk(@"both/Documents");
     file(@"both/.wqbackup.plist", @{@"BundleID": @"com.example.a"});
