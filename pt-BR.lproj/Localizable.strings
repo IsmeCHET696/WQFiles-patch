@@ -1159,3 +1159,15 @@
 "This folder can't be moved or renamed: it holds an app's or the system's data." = "Esta pasta não pode ser movida nem renomeada: ela contém os dados de um app ou do sistema.";
 "WQ Files was busy for too long, so the action was not run. Try again." = "O WQ Files ficou ocupado por tempo demais, então a ação não foi executada. Tente novamente.";
 "WQ Files' own data can't be cleaned or backed up with this action." = "Os dados do próprio WQ Files não podem ser limpos nem salvos em backup com esta ação.";
+"Group" = "Grupo";
+"Everyone" = "Todos";
+"Read" = "Leitura";
+"Write" = "Gravação";
+"Execute" = "Execução";
+"Change Anyway" = "Alterar mesmo assim";
+"Enter three octal digits, like 644 or 755." = "Digite três dígitos octais, como 644 ou 755.";
+"Execute lets a folder be opened. Only an item's owner can change its permissions." = "A execução permite abrir uma pasta. Só o dono de um item pode alterar as permissões dele.";
+"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?" = "Sem leitura e gravação para o dono (e execução, numa pasta), o app ao qual pertence e o WQ Files podem não conseguir mais usá-lo. Alterar mesmo assim?";
+"This folder's permissions can't be changed: it holds an app's or the system's data." = "Não é possível alterar as permissões desta pasta: ela contém dados de um app ou do sistema.";
+"Only the permissions of files and folders can be changed." = "Só é possível alterar as permissões de arquivos e pastas.";
+"The item changed while its permissions were being changed." = "O item mudou enquanto suas permissões eram alteradas.";

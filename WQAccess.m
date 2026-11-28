@@ -2227,6 +2227,73 @@ BOOL wq_rename(NSString *path, NSString *newName, NSString **errorText)
     return wq_rename_expecting(path, newName, nil, errorText);
 }
 
+BOOL wq_chmod_expecting(NSString *path, mode_t mode, NSDictionary<NSString *, NSNumber *> *identity, NSString **errorText)
+{
+    NSString *name = path.lastPathComponent;
+    if (!WQAbsolutePathGrammar(WQCanonicalVarPath(path)) || !name.length || [name isEqualToString:@"/"] || (mode & ~(mode_t)0777)) {
+        if (errorText) *errorText = WQLocalized(@"Invalid path");
+        return NO;
+    }
+    if (wq_is_backup_storage_path(path)) {
+        if (errorText) *errorText = WQLocalized(@"Backup storage cannot be changed through the file browser.");
+        return NO;
+    }
+    // Locking a container root (or a folder above one) would lock its app out.
+    if (wq_is_protected_folder(path) || wq_holds_backup_storage(path)) {
+        if (errorText) *errorText = WQLocalized(@"This folder's permissions can't be changed: it holds an app's or the system's data.");
+        return NO;
+    }
+    NSString *parentPath = path.stringByDeletingLastPathComponent;
+    int parent = wq_open_directory_flags(parentPath, O_SEARCH);
+    if (parent < 0) { if (errorText) *errorText = wq_errno(errno); return NO; }
+    const char *leaf = name.fileSystemRepresentation;
+    struct stat before, after;
+    int rc = fstatat(parent, leaf, &before, AT_SYMLINK_NOFOLLOW);
+    if (rc != 0 && wq_is_denied(errno)) {
+        wq_grant(parentPath);
+        rc = fstatat(parent, leaf, &before, AT_SYMLINK_NOFOLLOW);
+    }
+    if (rc != 0) {
+        int err = errno;
+        close(parent);
+        if (errorText) *errorText = wq_errno(err);
+        return NO;
+    }
+    if (!wq_identity_matches(identity, &before)) {
+        close(parent);
+        wq_log(@"chmod: %@: changed since it was selected", path);
+        return wq_selection_changed(errorText);
+    }
+    // Links have no permissions of their own on iOS; special files are left alone.
+    if (!S_ISREG(before.st_mode) && !S_ISDIR(before.st_mode)) {
+        close(parent);
+        if (errorText) *errorText = WQLocalized(@"Only the permissions of files and folders can be changed.");
+        return NO;
+    }
+    // setuid, setgid and sticky stay as they are.
+    mode_t wanted = (before.st_mode & 07000) | mode;
+    rc = fchmodat(parent, leaf, wanted, AT_SYMLINK_NOFOLLOW);
+    if (rc != 0 && wq_is_denied(errno)) {
+        wq_grant(parentPath);
+        wq_grant(path);
+        rc = fchmodat(parent, leaf, wanted, AT_SYMLINK_NOFOLLOW);
+    }
+    int err = errno;
+    BOOL ok = rc == 0;
+    if (ok && (fstatat(parent, leaf, &after, AT_SYMLINK_NOFOLLOW) != 0 || !WQSameObject(&before, &after) ||
+               (after.st_mode & 07777) != wanted)) {
+        ok = NO;
+        err = EAGAIN;
+    }
+    close(parent);
+    wq_log(@"chmod: %@ %03o -> %03o: %@", path, (unsigned)(before.st_mode & 0777), (unsigned)mode,
+           ok ? @"OK" : wq_errno(err));
+    if (!ok && errorText) *errorText = err == EAGAIN ? WQLocalized(@"The item changed while its permissions were being changed.")
+                                                     : wq_errno(err);
+    errno = err;
+    return ok;
+}
+
 BOOL wq_move_expecting(NSString *path, NSString *destDir, NSDictionary<NSString *, NSNumber *> *identity, NSString **errorText)
 {
     NSString *source = WQCanonicalVarPath(path), *target = WQCanonicalVarPath(destDir);

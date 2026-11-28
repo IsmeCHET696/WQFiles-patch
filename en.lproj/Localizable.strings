@@ -1159,3 +1159,15 @@
 "This folder can't be moved or renamed: it holds an app's or the system's data." = "This folder can't be moved or renamed: it holds an app's or the system's data.";
 "WQ Files was busy for too long, so the action was not run. Try again." = "WQ Files was busy for too long, so the action was not run. Try again.";
 "WQ Files' own data can't be cleaned or backed up with this action." = "WQ Files' own data can't be cleaned or backed up with this action.";
+"Group" = "Group";
+"Everyone" = "Everyone";
+"Read" = "Read";
+"Write" = "Write";
+"Execute" = "Execute";
+"Change Anyway" = "Change Anyway";
+"Enter three octal digits, like 644 or 755." = "Enter three octal digits, like 644 or 755.";
+"Execute lets a folder be opened. Only an item's owner can change its permissions." = "Execute lets a folder be opened. Only an item's owner can change its permissions.";
+"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?" = "Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?";
+"This folder's permissions can't be changed: it holds an app's or the system's data." = "This folder's permissions can't be changed: it holds an app's or the system's data.";
+"Only the permissions of files and folders can be changed." = "Only the permissions of files and folders can be changed.";
+"The item changed while its permissions were being changed." = "The item changed while its permissions were being changed.";

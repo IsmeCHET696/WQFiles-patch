@@ -1159,3 +1159,15 @@
 "This folder can't be moved or renamed: it holds an app's or the system's data." = "Bu klasör taşınamaz veya yeniden adlandırılamaz: bir uygulamanın veya sistemin verilerini içeriyor.";
 "WQ Files was busy for too long, so the action was not run. Try again." = "WQ Files çok uzun süre meşguldü, bu yüzden eylem çalıştırılmadı. Yeniden deneyin.";
 "WQ Files' own data can't be cleaned or backed up with this action." = "WQ Files'ın kendi verileri bu eylemle temizlenemez veya yedeklenemez.";
+"Group" = "Grup";
+"Everyone" = "Herkes";
+"Read" = "Okuma";
+"Write" = "Yazma";
+"Execute" = "Çalıştırma";
+"Change Anyway" = "Yine de Değiştir";
+"Enter three octal digits, like 644 or 755." = "644 veya 755 gibi üç sekizlik rakam girin.";
+"Execute lets a folder be opened. Only an item's owner can change its permissions." = "Çalıştırma izni bir klasörün açılmasını sağlar. Bir öğenin izinlerini yalnızca sahibi değiştirebilir.";
+"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?" = "Sahip için okuma ve yazma (klasörde ayrıca çalıştırma) olmadan, ait olduğu uygulama ve WQ Files onu artık kullanamayabilir. Yine de değiştirilsin mi?";
+"This folder's permissions can't be changed: it holds an app's or the system's data." = "Bu klasörün izinleri değiştirilemez: bir uygulamanın veya sistemin verilerini içeriyor.";
+"Only the permissions of files and folders can be changed." = "Yalnızca dosyaların ve klasörlerin izinleri değiştirilebilir.";
+"The item changed while its permissions were being changed." = "Öğe, izinleri değiştirilirken değişti.";

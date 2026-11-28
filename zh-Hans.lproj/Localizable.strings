@@ -1159,3 +1159,15 @@
 "This folder can't be moved or renamed: it holds an app's or the system's data." = "无法移动或重命名此文件夹：其中包含某个 App 或系统的数据。";
 "WQ Files was busy for too long, so the action was not run. Try again." = "WQ Files 忙碌时间过长，因此未运行该操作。请重试。";
 "WQ Files' own data can't be cleaned or backed up with this action." = "无法用此操作清理或备份 WQ Files 自身的数据。";
+"Group" = "组";
+"Everyone" = "所有人";
+"Read" = "读取";
+"Write" = "写入";
+"Execute" = "执行";
+"Change Anyway" = "仍然更改";
+"Enter three octal digits, like 644 or 755." = "请输入三位八进制数字，例如 644 或 755。";
+"Execute lets a folder be opened. Only an item's owner can change its permissions." = "对文件夹而言，“执行”表示可以打开它。只有项目的所有者才能更改其权限。";
+"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?" = "如果所有者没有读取和写入权限（文件夹还需执行权限），它所属的应用和 WQ Files 可能都无法再使用它。仍要更改吗？";
+"This folder's permissions can't be changed: it holds an app's or the system's data." = "无法更改此文件夹的权限：它包含应用或系统的数据。";
+"Only the permissions of files and folders can be changed." = "只能更改文件和文件夹的权限。";
+"The item changed while its permissions were being changed." = "更改权限时该项目发生了变化。";

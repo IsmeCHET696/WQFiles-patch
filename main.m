@@ -1164,23 +1164,37 @@ static NSString *wq_temp_work_dir(NSString *prefix)
     return [NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil] ? dir : nil;
 }
 
+// Changes the rwx bits of one file or folder (Get Info > Permissions).
+@interface WQPermissionsViewController : UITableViewController
+- (instancetype)initWithPath:(NSString *)path mode:(mode_t)mode folder:(BOOL)folder
+                    identity:(nullable NSDictionary<NSString *, NSNumber *> *)identity
+                     changed:(void (^)(mode_t mode))changed;
+@end
+
 // Get Info: what WQ Files knows about one item. Sizes of folders, item
 // counts and a file's SHA-256 are worked out in the background; leaving the
 // screen stops that work.
 @interface WQInfoViewController : UITableViewController
-- (instancetype)initWithPath:(NSString *)path;
+// `editable`: the Permissions row opens an editor for the item `identity` names.
+- (instancetype)initWithPath:(NSString *)path editable:(BOOL)editable
+                    identity:(nullable NSDictionary<NSString *, NSNumber *> *)identity;
 @end
 
 @implementation WQInfoViewController {
     NSString *_path;
     NSMutableArray<NSArray<NSString *> *> *_rows;   // @[title, value]
     WQScanCancellation *_cancellation;
+    BOOL _editable, _modeKnown, _folder;
+    mode_t _mode;
+    NSDictionary<NSString *, NSNumber *> *_identity;
 }
 
-- (instancetype)initWithPath:(NSString *)path
+- (instancetype)initWithPath:(NSString *)path editable:(BOOL)editable identity:(NSDictionary<NSString *, NSNumber *> *)identity
 {
     if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
         _path = [path copy];
+        _editable = editable;
+        _identity = [identity copy];
         _rows = [NSMutableArray new];
         self.title = WQVerbatim(path.lastPathComponent);
     }
@@ -1235,6 +1249,15 @@ static NSString *wq_info_date(struct timespec ts)
         show(WQLocalized(@"Modified"), WQVerbatim(wq_info_date(st.st_mtimespec)));
         show(WQLocalized(@"Owner"), WQVerbatim([NSString stringWithFormat:@"uid %u, gid %u", st.st_uid, st.st_gid]));
         show(WQLocalized(@"Permissions"), WQVerbatim(wq_info_mode_text(st.st_mode)));
+        mode_t mode = st.st_mode;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf) return;
+            strongSelf->_mode = mode;
+            strongSelf->_folder = S_ISDIR(mode);
+            strongSelf->_modeKnown = S_ISDIR(mode) || S_ISREG(mode);
+            [strongSelf.tableView reloadData];
+        });
         show(WQLocalized(@"Inode"), WQVerbatim([NSString stringWithFormat:@"%llu (device %d)", (unsigned long long)st.st_ino, st.st_dev]));
         if (S_ISLNK(st.st_mode)) {
             char target[PATH_MAX];
@@ -1306,13 +1329,196 @@ static NSString *wq_info_date(struct timespec ts)
     c.secondaryTextProperties.font = [UIFont monospacedSystemFontOfSize:13 weight:UIFontWeightRegular];
     c.secondaryTextProperties.color = UIColor.secondaryLabelColor;
     cell.contentConfiguration = c;
+    cell.accessoryType = [self canEditRow:indexPath.row] ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
+    return cell;
+}
+
+- (BOOL)canEditRow:(NSInteger)row
+{
+    return _editable && _modeKnown && [_rows[(NSUInteger)row][0] isEqualToString:WQLocalized(@"Permissions")];
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if ([self canEditRow:indexPath.row]) {
+        __weak typeof(self) weakSelf = self;
+        WQPermissionsViewController *editor = [[WQPermissionsViewController alloc]
+            initWithPath:_path mode:_mode folder:_folder identity:_identity changed:^(mode_t mode) {
+                typeof(self) strongSelf = weakSelf;
+                if (!strongSelf) return;
+                strongSelf->_mode = (strongSelf->_mode & ~(mode_t)0777) | mode;
+                [strongSelf setValue:WQVerbatim(wq_info_mode_text(strongSelf->_mode)) forRow:WQLocalized(@"Permissions")];
+            }];
+        [self.navigationController pushViewController:editor animated:YES];
+        return;
+    }
+    UIPasteboard.generalPasteboard.string = _rows[(NSUInteger)indexPath.row][1];
+}
+
+@end
+
+@implementation WQPermissionsViewController {
+    NSString *_path;
+    NSDictionary<NSString *, NSNumber *> *_identity;
+    mode_t _original, _mode;
+    BOOL _folder;
+    void (^_changed)(mode_t);
+}
+
+- (instancetype)initWithPath:(NSString *)path mode:(mode_t)mode folder:(BOOL)folder
+                    identity:(NSDictionary<NSString *, NSNumber *> *)identity changed:(void (^)(mode_t))changed
+{
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        _path = [path copy];
+        _identity = [identity copy];
+        _original = _mode = mode & 0777;
+        _folder = folder;
+        _changed = [changed copy];
+        self.title = WQLocalized(@"Permissions");
+    }
+    return self;
+}
+
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:WQLocalized(@"Save") style:wq_primary_button_style()
+                                                                             target:self action:@selector(save)];
+    [self refresh];
+}
+
+- (void)refresh
+{
+    self.navigationItem.rightBarButtonItem.enabled = _mode != _original;
+    [self.tableView reloadData];
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 4; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 1 : 3; }
+
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
+{
+    switch (section) {
+        case 1: return WQLocalized(@"Owner");
+        case 2: return WQLocalized(@"Group");
+        case 3: return WQLocalized(@"Everyone");
+        default: return nil;
+    }
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section
+{
+    return section == 3 ? WQLocalized(@"Execute lets a folder be opened. Only an item's owner can change its permissions.") : nil;
+}
+
+// The bit for row (read, write, execute) of section (owner, group, everyone).
+static mode_t wq_permission_bit(NSInteger section, NSInteger row)
+{
+    return (mode_t)(1u << (3 * (3 - section) + (2 - row)));
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    UIListContentConfiguration *c = [UIListContentConfiguration valueCellConfiguration];
+    if (indexPath.section == 0) {
+        c.text = WQVerbatim(wq_info_mode_text((_folder ? S_IFDIR : S_IFREG) | _mode));
+        c.textProperties.font = [UIFont monospacedSystemFontOfSize:17 weight:UIFontWeightRegular];
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    } else {
+        NSArray<NSString *> *names = @[WQLocalized(@"Read"), WQLocalized(@"Write"), WQLocalized(@"Execute")];
+        c.text = names[(NSUInteger)indexPath.row];
+        mode_t bit = wq_permission_bit(indexPath.section, indexPath.row);
+        UISwitch *toggle = [UISwitch new];
+        toggle.on = (_mode & bit) != 0;
+        __weak typeof(self) weakSelf = self;
+        [toggle addAction:[UIAction actionWithHandler:^(UIAction *action) {
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf) return;
+            if (((UISwitch *)action.sender).isOn) strongSelf->_mode |= bit;
+            else strongSelf->_mode &= (mode_t)~bit;
+            [strongSelf refresh];
+        }] forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    }
+    cell.contentConfiguration = c;
     return cell;
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
 {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    UIPasteboard.generalPasteboard.string = _rows[(NSUInteger)indexPath.row][1];
+    if (indexPath.section != 0) return;
+    UIAlertController *alert = wq_alert_controller(WQLocalized(@"Permissions"),
+        WQLocalized(@"Enter three octal digits, like 644 or 755."), UIAlertControllerStyleAlert);
+    NSString *current = [NSString stringWithFormat:@"%03o", (unsigned)_mode];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.text = current;
+        field.keyboardType = UIKeyboardTypeNumberPad;
+    }];
+    [alert addAction:wq_alert_action(WQLocalized(@"Cancel"), UIAlertActionStyleCancel, nil)];
+    __weak typeof(self) weakSelf = self;
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:wq_alert_action(WQLocalized(@"OK"), UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
+        typeof(self) strongSelf = weakSelf;
+        NSString *text = [weakAlert.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (!strongSelf) return;
+        NSCharacterSet *octal = [[NSCharacterSet characterSetWithCharactersInString:@"01234567"] invertedSet];
+        if (text.length != 3 || [text rangeOfCharacterFromSet:octal].location != NSNotFound) {
+            wq_alert(strongSelf, WQLocalized(@"Not changed"), WQLocalized(@"Enter three octal digits, like 644 or 755."));
+            return;
+        }
+        strongSelf->_mode = (mode_t)strtoul(text.UTF8String, NULL, 8) & 0777;
+        [strongSelf refresh];
+    })];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)save
+{
+    // The owner keeps what it needs to use the item: read and write, and for a
+    // folder execute (to open it). Taking one away is confirmed first.
+    mode_t needed = S_IRUSR | S_IWUSR | (_folder ? S_IXUSR : 0);
+    if ((_original & needed & ~_mode) != 0) {
+        UIAlertController *alert = wq_alert_controller(WQLocalized(@"Permissions"),
+            WQLocalized(@"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?"),
+            UIAlertControllerStyleAlert);
+        [alert addAction:wq_alert_action(WQLocalized(@"Cancel"), UIAlertActionStyleCancel, nil)];
+        __weak typeof(self) weakSelf = self;
+        [alert addAction:wq_alert_action(WQLocalized(@"Change Anyway"), UIAlertActionStyleDestructive, ^(UIAlertAction *__unused a) {
+            [weakSelf apply];
+        })];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+    [self apply];
+}
+
+- (void)apply
+{
+    NSString *path = _path;
+    NSDictionary *identity = _identity;
+    mode_t mode = _mode;
+    self.navigationItem.rightBarButtonItem.enabled = NO;
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSString *error = nil;
+        BOOL ok = wq_chmod_expecting(path, mode, identity, &error);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf) return;
+            if (!ok) {
+                [strongSelf refresh];
+                wq_alert(strongSelf, WQLocalized(@"Not changed"), error);
+                return;
+            }
+            strongSelf->_original = mode;
+            if (strongSelf->_changed) strongSelf->_changed(mode);
+            [strongSelf.navigationController popViewControllerAnimated:YES];
+        });
+    });
 }
 
 @end
@@ -3523,7 +3729,11 @@ static NSString *wq_sqlite_set_key(NSString *path)
         [actions addObject:[UIAction actionWithTitle:WQLocalized(@"Get Info") image:[UIImage systemImageNamed:@"info.circle"]
                                           identifier:nil handler:^(UIAction *__unused a) {
             WQItem *latest = currentItem();
-            if (latest) [weakSelf.navigationController pushViewController:[[WQInfoViewController alloc] initWithPath:latest.path] animated:YES];
+            if (!latest) return;
+            BOOL editable = [weakSelf canEditHere] && !latest.isLink && latest.identity;
+            [weakSelf.navigationController pushViewController:[[WQInfoViewController alloc] initWithPath:latest.path editable:editable
+                                                                                                identity:latest.identity]
+                                                     animated:YES];
         }]];
         if (!current.isLink && (current.isRegular || current.isDir) && current.identity) {
             [actions addObject:[UIAction actionWithTitle:WQLocalized(@"Copy to Folder…") image:[UIImage systemImageNamed:@"doc.on.doc"]

@@ -1159,3 +1159,15 @@
 "This folder can't be moved or renamed: it holds an app's or the system's data." = "Эту папку нельзя переместить или переименовать: в ней данные приложения или системы.";
 "WQ Files was busy for too long, so the action was not run. Try again." = "WQ Files слишком долго было занято, поэтому действие не выполнено. Повторите попытку.";
 "WQ Files' own data can't be cleaned or backed up with this action." = "Собственные данные WQ Files нельзя очистить или сохранить в резервную копию этим действием.";
+"Group" = "Группа";
+"Everyone" = "Все";
+"Read" = "Чтение";
+"Write" = "Запись";
+"Execute" = "Выполнение";
+"Change Anyway" = "Всё равно изменить";
+"Enter three octal digits, like 644 or 755." = "Введите три восьмеричные цифры, например 644 или 755.";
+"Execute lets a folder be opened. Only an item's owner can change its permissions." = "Выполнение позволяет открыть папку. Менять права объекта может только его владелец.";
+"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?" = "Без чтения и записи для владельца (и выполнения для папки) приложение, которому он принадлежит, и WQ Files могут больше не суметь его использовать. Всё равно изменить?";
+"This folder's permissions can't be changed: it holds an app's or the system's data." = "Права этой папки нельзя изменить: в ней данные приложения или системы.";
+"Only the permissions of files and folders can be changed." = "Менять можно только права файлов и папок.";
+"The item changed while its permissions were being changed." = "Объект изменился, пока менялись его права.";

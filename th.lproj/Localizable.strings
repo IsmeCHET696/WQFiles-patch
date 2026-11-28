@@ -1159,3 +1159,15 @@
 "This folder can't be moved or renamed: it holds an app's or the system's data." = "ไม่สามารถย้ายหรือเปลี่ยนชื่อโฟลเดอร์นี้ได้ เนื่องจากมีข้อมูลของแอปหรือของระบบ";
 "WQ Files was busy for too long, so the action was not run. Try again." = "WQ Files ไม่ว่างนานเกินไป จึงไม่ได้เรียกใช้การทำงานนี้ โปรดลองอีกครั้ง";
 "WQ Files' own data can't be cleaned or backed up with this action." = "ไม่สามารถล้างหรือสำรองข้อมูลของ WQ Files เองด้วยการทำงานนี้ได้";
+"Group" = "กลุ่ม";
+"Everyone" = "ทุกคน";
+"Read" = "อ่าน";
+"Write" = "เขียน";
+"Execute" = "เรียกใช้";
+"Change Anyway" = "เปลี่ยนต่อไป";
+"Enter three octal digits, like 644 or 755." = "ป้อนเลขฐานแปดสามหลัก เช่น 644 หรือ 755";
+"Execute lets a folder be opened. Only an item's owner can change its permissions." = "สิทธิ์เรียกใช้ทำให้เปิดโฟลเดอร์ได้ เฉพาะเจ้าของรายการเท่านั้นที่เปลี่ยนสิทธิ์ได้";
+"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?" = "หากเจ้าของไม่มีสิทธิ์อ่านและเขียน (และเรียกใช้สำหรับโฟลเดอร์) แอปที่เป็นเจ้าของและ WQ Files อาจใช้งานไม่ได้อีก ต้องการเปลี่ยนต่อไปหรือไม่";
+"This folder's permissions can't be changed: it holds an app's or the system's data." = "ไม่สามารถเปลี่ยนสิทธิ์ของโฟลเดอร์นี้ได้: มีข้อมูลของแอปหรือระบบอยู่";
+"Only the permissions of files and folders can be changed." = "เปลี่ยนสิทธิ์ได้เฉพาะไฟล์และโฟลเดอร์เท่านั้น";
+"The item changed while its permissions were being changed." = "รายการเปลี่ยนไประหว่างที่กำลังเปลี่ยนสิทธิ์";

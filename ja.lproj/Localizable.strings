@@ -1155,3 +1155,15 @@
 "This folder can't be moved or renamed: it holds an app's or the system's data." = "このフォルダは移動も名称変更もできません。アプリまたはシステムのデータが入っています。";
 "WQ Files was busy for too long, so the action was not run. Try again." = "WQ Files が長時間ビジー状態だったため、アクションは実行されませんでした。もう一度お試しください。";
 "WQ Files' own data can't be cleaned or backed up with this action." = "WQ Files 自身のデータは、このアクションではクリーンアップもバックアップもできません。";
+"Group" = "グループ";
+"Everyone" = "全員";
+"Read" = "読み取り";
+"Write" = "書き込み";
+"Execute" = "実行";
+"Change Anyway" = "変更する";
+"Enter three octal digits, like 644 or 755." = "644 や 755 のように 8 進数を 3 桁入力してください。";
+"Execute lets a folder be opened. Only an item's owner can change its permissions." = "フォルダは「実行」があると開けます。パーミッションを変更できるのは項目の所有者だけです。";
+"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?" = "所有者の読み取りと書き込み（フォルダの場合は実行も）がないと、この項目のアプリと WQ Files が使えなくなる可能性があります。変更しますか？";
+"This folder's permissions can't be changed: it holds an app's or the system's data." = "このフォルダのパーミッションは変更できません: アプリまたはシステムのデータが含まれています。";
+"Only the permissions of files and folders can be changed." = "変更できるのはファイルとフォルダのパーミッションだけです。";
+"The item changed while its permissions were being changed." = "パーミッションの変更中に項目が変わりました。";

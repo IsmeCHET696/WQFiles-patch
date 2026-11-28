@@ -1159,3 +1159,15 @@
 "This folder can't be moved or renamed: it holds an app's or the system's data." = "Không thể di chuyển hoặc đổi tên thư mục này: nó chứa dữ liệu của một ứng dụng hoặc của hệ thống.";
 "WQ Files was busy for too long, so the action was not run. Try again." = "WQ Files đã bận quá lâu nên tác vụ không được chạy. Hãy thử lại.";
 "WQ Files' own data can't be cleaned or backed up with this action." = "Không thể dọn dẹp hoặc sao lưu dữ liệu của chính WQ Files bằng tác vụ này.";
+"Group" = "Nhóm";
+"Everyone" = "Mọi người";
+"Read" = "Đọc";
+"Write" = "Ghi";
+"Execute" = "Thực thi";
+"Change Anyway" = "Vẫn thay đổi";
+"Enter three octal digits, like 644 or 755." = "Nhập ba chữ số bát phân, ví dụ 644 hoặc 755.";
+"Execute lets a folder be opened. Only an item's owner can change its permissions." = "Quyền thực thi cho phép mở thư mục. Chỉ chủ sở hữu của mục mới có thể thay đổi quyền của nó.";
+"Without read and write for the owner (and execute, for a folder), the app this belongs to and WQ Files may no longer be able to use it. Change anyway?" = "Nếu chủ sở hữu không có quyền đọc và ghi (và thực thi, với thư mục), ứng dụng sở hữu nó và WQ Files có thể không dùng được nữa. Vẫn thay đổi?";
+"This folder's permissions can't be changed: it holds an app's or the system's data." = "Không thể thay đổi quyền của thư mục này: nó chứa dữ liệu của ứng dụng hoặc hệ thống.";
+"Only the permissions of files and folders can be changed." = "Chỉ có thể thay đổi quyền của tệp và thư mục.";
+"The item changed while its permissions were being changed." = "Mục đã thay đổi trong khi quyền của nó đang được thay đổi.";

@@ -179,6 +179,13 @@ BOOL wq_delete_backup(NSString *path, NSString *_Nullable *_Nullable errorText);
 BOOL wq_rename(NSString *path, NSString *newName, NSString *_Nullable *_Nullable errorText);
 BOOL wq_rename_expecting(NSString *path, NSString *newName, NSDictionary<NSString *, NSNumber *> *_Nullable identity,
                          NSString *_Nullable *_Nullable errorText);
+// Sets the rwx bits (mode & 0777) of a file or folder; setuid, setgid and
+// sticky stay. Links and special files are refused, as are backup storage,
+// container roots and the folders above them. Only the item's owner (or root)
+// may do this, so most system files fail with "Operation not permitted".
+// With `identity`, fails when the path no longer names the selected item.
+BOOL wq_chmod_expecting(NSString *path, mode_t mode, NSDictionary<NSString *, NSNumber *> *_Nullable identity,
+                        NSString *_Nullable *_Nullable errorText);
 // Moves a file or folder into destDir (same volume), keeping its name. Never
 // replaces an existing item; refuses moves into itself and into backups.
 BOOL wq_move(NSString *path, NSString *destDir, NSString *_Nullable *_Nullable errorText);
