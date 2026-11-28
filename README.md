@@ -130,7 +130,8 @@ new files.
     replaced.
   - **Duplicate**, **Copy to Folder…** (works across apps, like Move) and
     **Get Info** (size, dates, owner, permissions, inode and a file's SHA-256;
-    tap a row to copy it) are in the long-press menu.
+    tap a row to copy it, or tap **Permissions** to change them) are in the
+    long-press menu.
   - The ••• menu has **Search Inside Folders…** (names in all subfolders),
     **Largest Files** (the 100 biggest files below the folder) and **Add to
     Favorites**; favorites are listed on the start screen (under Tools in the
