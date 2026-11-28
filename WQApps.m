@@ -170,6 +170,10 @@ static NSString *wq_app_backup_root_for_bundle(NSString *bundleID)
 // place, with the manifest, once every file was copied: a failed or
 // interrupted backup never shows up as one that can be restored.
 static NSString *const kBackupManifest = @".wqbackup.plist";
+// Per-file listing of each part (path -> kind, size, digest prefix), written
+// next to the manifest. It is only used to name the files that changed when a
+// part no longer matches its manifest hash; it is never trusted for restore.
+static NSString *const kBackupListing = @".wqbackup-files.plist";
 static NSString *const kBackupStagingPrefix = @".incomplete-";
 static NSString *const kBackupReasonBeforeRestore = @"Before restore";
 
@@ -204,6 +208,13 @@ static BOOL wq_backup_parts_on_disk(NSString *backup, NSArray<NSString *> *expec
     NSMutableSet *actual = [NSMutableSet set];
     for (NSString *name in children) {
         if (hasManifest && [name isEqualToString:kBackupManifest]) continue;
+        if (hasManifest && [name isEqualToString:kBackupListing]) {
+            struct stat listingStat;
+            if (lstat([backup stringByAppendingPathComponent:name].fileSystemRepresentation, &listingStat) == 0 &&
+                S_ISREG(listingStat.st_mode)) continue;
+            if (error) *error = WQLocalizedFormat(@"The backup contains an unexpected item: %@", name);
+            return NO;
+        }
         if (![(@[@"Documents", @"Library"]) containsObject:name]) {
             if (error) *error = WQLocalizedFormat(@"The backup contains an unexpected item: %@", name);
             return NO;
@@ -458,6 +469,7 @@ static NSString *wq_make_backup_from(NSString *bundleID, NSString *container, NS
     NSMutableArray *parts = [NSMutableArray new];
     NSMutableDictionary<NSString *, NSString *> *sourceStates = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSString *> *partHashes = [NSMutableDictionary new];
+    NSMutableDictionary<NSString *, NSDictionary *> *partListings = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSNumber *> *omittedSpecial = [NSMutableDictionary new];
     BOOL ok = YES;
     for (NSString *part in kAppBackupParts()) {
@@ -474,13 +486,15 @@ static NSString *wq_make_backup_from(NSString *bundleID, NSString *container, NS
         if (!wq_copy_part_and_verify(src, stagedPart, &omitted, error)) { ok = NO; break; }
         if (omitted) omittedSpecial[part] = @(omitted);
         BOOL stagedExists = NO;
-        NSString *contentHash = WQAppsSupportTreeContentSignature(stagedPart, &stagedExists, error);
+        NSMutableDictionary<NSString *, NSString *> *listing = [NSMutableDictionary new];
+        NSString *contentHash = WQAppsSupportTreeContentSignatureListing(stagedPart, &stagedExists, listing, error);
         if (!contentHash || !stagedExists) {
             ok = NO;
             if (error && !*error) *error = WQLocalized(@"Cannot hash the staged backup part");
             break;
         }
         partHashes[part] = contentHash;
+        partListings[part] = listing;
         [parts addObject:part];
     }
     if (ok) {
@@ -514,6 +528,16 @@ static NSString *wq_make_backup_from(NSString *bundleID, NSString *container, NS
                                           @"Sequence": @(sequence) }];
     // Sockets, pipes and device files hold no data and are never copied.
     if (omittedSpecial.count) manifest[@"OmittedSpecialFiles"] = omittedSpecial;
+    if (ok) {
+        // Diagnostics only: a backup without its listing is still complete.
+        NSError *listingError = nil;
+        NSData *listingData = [NSPropertyListSerialization dataWithPropertyList:partListings
+                                                                         format:NSPropertyListBinaryFormat_v1_0
+                                                                        options:0 error:&listingError];
+        if (!listingData || ![listingData writeToFile:[staging stringByAppendingPathComponent:kBackupListing]
+                                              options:NSDataWritingAtomic error:&listingError])
+            wq_log(@"app backup %@: file listing not written (%@)", bundleID, listingError.localizedDescription ?: @"?");
+    }
     if (ok && ![manifest writeToFile:[staging stringByAppendingPathComponent:kBackupManifest] atomically:YES]) {
         ok = NO;
         if (error) *error = WQLocalized(@"Cannot write the backup manifest");
@@ -1652,8 +1676,8 @@ static void wq_import_discard_copy(NSURL *url)
             // A backup whose files were swapped (e.g. from another backup
             // tool) no longer matches its manifest: ask before using it.
             NSString *checkError = nil;
-            NSDictionary *approved = nil;
-            NSDictionary *edited = [backup[@"verified"] boolValue] ? wq_backup_edited_parts(path, app.bundleID, &approved, &checkError) : @{};
+            NSDictionary *approved = nil, *details = nil;
+            NSDictionary *edited = [backup[@"verified"] boolValue] ? wq_backup_edited_parts(path, app.bundleID, &approved, &details, &checkError) : @{};
             if (!edited) {
                 NSString *message = WQLocalizedFormat(@"The backup is not safe to restore (%@). Nothing was changed.",
                                                        checkError ?: WQLocalized(@"The selected backup changed before restore"));
@@ -1663,7 +1687,7 @@ static void wq_import_discard_copy(NSURL *url)
             if (edited.count) {
                 dispatch_async(dispatch_get_main_queue(), ^{
                     [self setBusy:NO status:nil];
-                    [self confirmEditedRestore:app from:path edited:edited approved:approved];
+                    [self confirmEditedRestore:app from:path edited:edited details:details approved:approved];
                 });
                 return;
             }
@@ -1676,13 +1700,20 @@ static void wq_import_discard_copy(NSURL *url)
 }
 
 - (void)confirmEditedRestore:(WQAppItem *)app from:(NSString *)path edited:(NSDictionary<NSString *, NSString *> *)edited
+                  details:(NSDictionary<NSString *, NSString *> *)details
                  approved:(NSDictionary<NSString *, NSString *> *)approved
 {
-    NSString *parts = [[edited.allKeys sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@", "];
-    wq_log(@"restore %@: backup %@ was edited after it was made (%@)", app.bundleID, path.lastPathComponent, parts);
-    UIAlertController *alert = wq_alert_controller(@"Backup was edited",
-        WQLocalizedFormat(@"The files in %@ of this backup changed after WQ Files made it, for example because files from another backup were put in. Restore the backup as it is now? The app's current data is still backed up first.", parts),
-        UIAlertControllerStyleAlert);
+    NSArray<NSString *> *sorted = [edited.allKeys sortedArrayUsingSelector:@selector(compare:)];
+    NSString *parts = [sorted componentsJoinedByString:@", "];
+    NSMutableArray<NSString *> *lines = [NSMutableArray new];
+    for (NSString *part in sorted)
+        if (details[part]) [lines addObject:details[part]];
+    NSString *what = [lines componentsJoinedByString:@"\n"];
+    wq_log(@"restore %@: backup %@ was edited after it was made (%@)", app.bundleID, path.lastPathComponent,
+           what.length ? what : parts);
+    NSString *body = WQLocalizedFormat(@"The files in %@ of this backup changed after WQ Files made it, for example because files from another backup were put in. Restore the backup as it is now? The app's current data is still backed up first.", parts);
+    if (what.length) body = [body stringByAppendingFormat:@"\n\n%@", what];
+    UIAlertController *alert = wq_alert_controller(@"Backup was edited", body, UIAlertControllerStyleAlert);
     [alert addAction:wq_alert_action(WQLocalized(@"Cancel"), UIAlertActionStyleCancel, nil)];
     [alert addAction:wq_alert_action(WQLocalized(@"Restore Anyway"), UIAlertActionStyleDestructive, ^(UIAlertAction *__unused a) {
         [self setBusy:YES status:WQLocalizedFormat(@"Restoring %@…", app.name)];
@@ -1893,25 +1924,58 @@ static BOOL wq_validate_backup_hashes(NSString *backup, NSArray<NSString *> *par
     return wq_validate_backup_hashes_accepting(backup, parts, manifest, nil, error);
 }
 
+// The listing a backup recorded for each part, or nil when it has none (made
+// before listings existed) or it cannot be read.
+static NSDictionary<NSString *, NSDictionary *> *wq_backup_listing(NSString *backup)
+{
+    struct stat st;
+    NSString *path = [backup stringByAppendingPathComponent:kBackupListing];
+    if (lstat(path.fileSystemRepresentation, &st) != 0 || !S_ISREG(st.st_mode)) return nil;
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    id listing = data ? [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable
+                                                                   format:NULL error:NULL] : nil;
+    return [listing isKindOfClass:NSDictionary.class] ? listing : nil;
+}
+
 // Parts whose contents differ from the manifest (part -> current hash), or
-// nil with an error. Empty when the backup is as it was made.
-static NSDictionary<NSString *, NSString *> *wq_backup_edited_parts(NSString *backup, NSString *bundleID, NSDictionary **approved, NSString **error)
+// nil with an error. Empty when the backup is as it was made. `details`
+// (optional) gets part -> a short summary of the files that differ, from the
+// listing the backup recorded when it was made.
+static NSDictionary<NSString *, NSString *> *wq_backup_edited_parts(NSString *backup, NSString *bundleID, NSDictionary **approved,
+                                                                    NSDictionary<NSString *, NSString *> **details, NSString **error)
 {
     NSArray<NSString *> *parts = nil;
     NSDictionary *manifest = nil;
+    if (details) *details = @{};
     if (!wq_validate_backup(backup, bundleID, YES, &parts, &manifest, NULL, error)) return nil;
     NSDictionary *hashes = manifest[@"PartHashes"];
     NSMutableDictionary *edited = [NSMutableDictionary new];
     NSMutableDictionary *current = [NSMutableDictionary new];
     if (![hashes isKindOfClass:NSDictionary.class]) return edited;
+    NSDictionary *recorded = wq_backup_listing(backup);
+    NSMutableDictionary<NSString *, NSString *> *summaries = [NSMutableDictionary new];
     for (NSString *part in parts) {
         BOOL exists = NO;
-        NSString *actual = WQAppsSupportTreeContentSignature([backup stringByAppendingPathComponent:part], &exists, error);
+        id before = recorded[part];
+        NSMutableDictionary<NSString *, NSString *> *listing = [before isKindOfClass:NSDictionary.class] ? [NSMutableDictionary new] : nil;
+        NSString *actual = WQAppsSupportTreeContentSignatureListing([backup stringByAppendingPathComponent:part], &exists, listing, error);
         if (!actual || !exists) return nil;
         current[part] = actual;
-        if (![actual isEqual:hashes[part]]) edited[part] = actual;
+        if ([actual isEqual:hashes[part]]) continue;
+        edited[part] = actual;
+        if (!listing) {
+            summaries[part] = [NSString stringWithFormat:@"%@: no file listing (backup made by an older version)", part];
+            continue;
+        }
+        NSDictionary *diff = WQAppsSupportListingDiff(before, listing);
+        for (NSString *kind in @[@"changed", @"removed", @"added"])
+            for (NSString *relative in diff[kind])
+                wq_log(@"  %@ %@/%@: %@ -> %@", kind, part, relative,
+                       before[relative] ?: @"-", listing[relative] ?: @"-");
+        summaries[part] = WQAppsSupportListingDiffSummary(diff, part, 3);
     }
     *approved = [current copy];
+    if (details) *details = [summaries copy];
     return edited;
 }
 

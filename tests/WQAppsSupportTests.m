@@ -316,6 +316,57 @@ static void TestImportRoot(void)
     [fm removeItemAtPath:base error:nil];
 }
 
+static void TestContentListing(void)
+{
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *base = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                      [NSString stringWithFormat:@"WQAppsListing-%@", NSUUID.UUID.UUIDString]];
+    NSString *part = [base stringByAppendingPathComponent:@"Library"];
+    void (^write)(NSString *, NSString *) = ^(NSString *relative, NSString *text) {
+        NSString *path = [part stringByAppendingPathComponent:relative];
+        [fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];
+        [[text dataUsingEncoding:NSUTF8StringEncoding] writeToFile:path atomically:NO];
+    };
+    write(@"Preferences/app.plist", @"prefs");
+    write(@"Caches/a.db", @"aaaa");
+    write(@"Caches/b.db", @"bbbb");
+    write(@"Caches/c.db", @"cccc");
+
+    BOOL exists = NO;
+    NSString *error = nil;
+    NSMutableDictionary *before = [NSMutableDictionary new];
+    NSString *plain = WQAppsSupportTreeContentSignature(part, &exists, &error);
+    NSString *listed = WQAppsSupportTreeContentSignatureListing(part, &exists, before, &error);
+    // Recording a listing never changes the part digest stored in manifests.
+    WQCheck(plain && [plain isEqualToString:listed]);
+    WQCheck(before.count == 6);
+    WQCheck([before[@"Caches/a.db"] hasPrefix:@"f 4 "]);
+    WQCheck([before[@"Caches"] hasPrefix:@"d "]);
+    NSDictionary *same = WQAppsSupportListingDiff(before, before);
+    WQCheck([same[@"added"] count] == 0 && [same[@"removed"] count] == 0 && [same[@"changed"] count] == 0);
+
+    write(@"Caches/a.db", @"aaab");                 // same size, other bytes
+    [fm removeItemAtPath:[part stringByAppendingPathComponent:@"Caches/b.db"] error:nil];
+    write(@"Caches/new/d.db", @"d");
+    NSMutableDictionary *after = [NSMutableDictionary new];
+    NSString *edited = WQAppsSupportTreeContentSignatureListing(part, &exists, after, &error);
+    WQCheck(edited && ![edited isEqualToString:plain]);
+    NSDictionary *diff = WQAppsSupportListingDiff(before, after);
+    WQCheck([diff[@"changed"] isEqualToArray:@[@"Caches/a.db"]]);   // Caches itself is left out
+    WQCheck([diff[@"removed"] isEqualToArray:@[@"Caches/b.db"]]);
+    BOOL addedBoth = [diff[@"added"] isEqualToArray:(@[@"Caches/new", @"Caches/new/d.db"])];
+    WQCheck(addedBoth);
+
+    NSString *summary = WQAppsSupportListingDiffSummary(diff, @"Library", 2);
+    WQCheck([summary isEqualToString:@"Library: 1 changed, 1 removed, 2 added "
+                                     @"(Library/Caches/a.db changed, Library/Caches/b.db removed, and 2 more)"]);
+    // A directory that changed on its own (here: its mode) is still named.
+    NSDictionary *modeOnly = WQAppsSupportListingDiff(@{ @"Caches": @"d 96 00" }, @{ @"Caches": @"d 96 11" });
+    WQCheck([modeOnly[@"changed"] isEqualToArray:@[@"Caches"]]);
+    WQCheck([WQAppsSupportListingDiffSummary(@{}, @"Library", 3) hasPrefix:@"Library: no file differs"]);
+    [fm removeItemAtPath:base error:nil];
+}
+
 int main(void)
 {
     @autoreleasepool {
@@ -324,6 +375,7 @@ int main(void)
         TestBundleIdentifiers();
         TestJournalStates();
         TestTreeSignatures();
+        TestContentListing();
         TestImportRoot();
         if (failures) {
             fprintf(stderr, "%d Apps regression check(s) failed\n", failures);
