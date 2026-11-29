@@ -742,6 +742,13 @@ UIAlertAction *wq_alert_action(NSString *title, UIAlertActionStyle style, void (
     return [UIAlertAction actionWithTitle:WQLocalized(title) style:style handler:handler];
 }
 
+UIViewController *wq_presentation_host(UIViewController *host)
+{
+    UIViewController *presented = host.presentedViewController;
+    if ([presented isKindOfClass:UISearchController.class] && !presented.isBeingDismissed) return presented;
+    return host;
+}
+
 static void wq_alert_attempt(UIViewController *host, NSString *title, NSString *message, int retries)
 {
     if (!host || !host.isViewLoaded || !host.view.window) return;
@@ -749,8 +756,11 @@ static void wq_alert_attempt(UIViewController *host, NSString *title, NSString *
     if (scene && scene.activationState != UISceneActivationStateForegroundActive) return;
     UINavigationController *nav = host.navigationController;
     if (nav && nav.topViewController != host) return;
-    if (host.presentedViewController && !host.presentedViewController.isBeingDismissed) return;
-    UIViewController *presented = host.presentedViewController;
+    // With the search field active, present over the search (otherwise the
+    // message was dropped because the host already presents it).
+    UIViewController *presenter = wq_presentation_host(host);
+    if (presenter.presentedViewController && !presenter.presentedViewController.isBeingDismissed) return;
+    UIViewController *presented = presenter.presentedViewController;
     if (presented) {
         // A result can arrive while a sheet is still closing (an import that
         // fails right after the Files sheet returns, issue #72). Presenting
@@ -769,7 +779,7 @@ static void wq_alert_attempt(UIViewController *host, NSString *title, NSString *
     }
     UIAlertController *alert = wq_alert_controller(title, message, UIAlertControllerStyleAlert);
     [alert addAction:wq_alert_action(@"OK", UIAlertActionStyleDefault, nil)];
-    [host presentViewController:alert animated:YES completion:nil];
+    [presenter presentViewController:alert animated:YES completion:nil];
 }
 
 void wq_alert(UIViewController *host, NSString *title, NSString *message)

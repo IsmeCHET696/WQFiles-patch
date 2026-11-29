@@ -2253,6 +2253,29 @@ static void wq_open_custom_inspector(UIViewController *host, NSString *path, UIV
     // this view is not a request to cancel; reload supersedes an older scan.
 }
 
+// With the search field active, this view presents the search controller
+// (definesPresentationContext), and iOS refuses anything else presented from
+// here: Rename, Delete, New Folder… and their messages did nothing during a
+// search. Present them over the search instead.
+- (void)presentViewController:(UIViewController *)controller animated:(BOOL)animated completion:(void (^)(void))completion
+{
+    UIViewController *presenter = wq_presentation_host(self);
+    if (presenter != self && controller != presenter) {
+        [presenter presentViewController:controller animated:animated completion:completion];
+        return;
+    }
+    [super presentViewController:controller animated:animated completion:completion];
+}
+
+// Closes a progress window this view put up, and only that: dismissing from
+// self would also close an active search it sits on.
+static void wq_dismiss_hud(UIAlertController *hud, void (^finish)(void))
+{
+    UIViewController *presenter = hud.presentingViewController;
+    if (presenter && presenter.presentedViewController == hud) [presenter dismissViewControllerAnimated:YES completion:finish];
+    else finish();
+}
+
 - (void)viewDidDisappear:(BOOL)animated
 {
     [super viewDidDisappear:animated];
@@ -2931,8 +2954,7 @@ static NSString *wq_sqlite_set_key(NSString *path)
                 else if (ok && note) wq_alert(self, title, note);
                 [self reload];
             };
-            if (self.presentedViewController == hud) [self dismissViewControllerAnimated:YES completion:finish];
-            else finish();
+            wq_dismiss_hud(hud, finish);
         });
     });
 }
@@ -3932,8 +3954,7 @@ static NSString *wq_sqlite_set_key(NSString *path)
                              WQLocalizedFormat(@"Stopped after %lu files were deleted. Copies of deleted files are in Backups; the rest is still there.", (unsigned long)done));
                 [self reload];
             };
-            if (self.presentedViewController == hud) [self dismissViewControllerAnimated:YES completion:finish];
-            else finish();
+            wq_dismiss_hud(hud, finish);
         });
     });
 }
@@ -4056,8 +4077,7 @@ static NSString *wq_free_name_in(NSString *dir, NSString *name, NSMutableSet<NSS
                 else if (note) wq_alert(self, title, note);
                 [self reload];
             };
-            if (self.presentedViewController == hud) [self dismissViewControllerAnimated:YES completion:finish];
-            else finish();
+            wq_dismiss_hud(hud, finish);
         });
     });
 }

@@ -85,7 +85,15 @@ new files.
   into a normal verified backup of that app, ready to restore; data that says
   it belongs to a different app asks first. Apps Manager backups (`.adbk`)
   work too: the app's data folder is imported; its App Group data and its
-  keychain items (encrypted by Apps Manager) are not. Show all apps, only Apple's, only others, only backed-up
+  keychain items (encrypted by Apps Manager) are not. **App Groups… (n)**
+  (tap an app) lists the App Group folders whose names match the app, such
+  as `group.net.whatsapp.WhatsApp.shared`, with their sizes. Back each one up,
+  or all of them, restore a group's backup, or share it like an app backup.
+  Some apps keep most of their data there. iOS doesn't say which app a group
+  belongs to, so the match is by name, and other apps from the same developer
+  can share a group: restoring it changes it for all of them, so WQ Files
+  names the apps that probably use it and asks first. Group backups are kept
+  in **App Backups** under the group's identifier. Show all apps, only Apple's, only others, only backed-up
   ones, or only installed or offloaded ones (when nearly every app's state can be read); long-press to copy the bundle ID or container path.
   Apps and the Cache Cleaner keep their last results, including across app
   launches. Scanning is a task, not a page lifetime: switch tabs or leave the
