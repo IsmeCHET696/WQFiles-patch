@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before was not kept (Keep Data Before Restore is off)." = "Nhóm ứng dụng %@ lại có các tệp của bản sao lưu. Dữ liệu trước đó không được giữ (Giữ Bản sao lưu Trước khi khôi phục đang tắt).";
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "Nhóm ứng dụng %@ lại có các tệp của bản sao lưu. Dữ liệu trước đó được giữ thành bản sao lưu %@.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "Bản sao không khớp với bản gốc (%@); Nhật ký liệt kê mọi khác biệt";
+"Release Notes" = "Ghi chú phát hành";

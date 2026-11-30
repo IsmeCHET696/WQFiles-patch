@@ -2,6 +2,7 @@
 #import <CoreFoundation/CoreFoundation.h>
 #import <CommonCrypto/CommonDigest.h>
 #import "WQArchive.h"
+#import "WQLocalization.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -726,7 +727,7 @@ static inline NSString *WQAppsSupportImportRoot(NSString *dir, NSString **error)
         NSString *data = [dir stringByAppendingPathComponent:adbkBundle];
         if (WQAppsSupportIsDirectory([data stringByAppendingPathComponent:@"Documents"]) ||
             WQAppsSupportIsDirectory([data stringByAppendingPathComponent:@"Library"])) return data;
-        if (error) *error = [NSString stringWithFormat:NSLocalizedString(@"This Apps Manager backup has no Documents or Library folder for %@.", nil), adbkBundle];
+        if (error) *error = WQLocalizedFormat(@"This Apps Manager backup has no Documents or Library folder for %@.", adbkBundle);
         return nil;
     }
     NSFileManager *fm = NSFileManager.defaultManager;
@@ -752,13 +753,13 @@ static inline NSString *WQAppsSupportImportRoot(NSString *dir, NSString **error)
         if (found.count > 1) {
             NSMutableArray *names = [NSMutableArray new];
             for (NSString *f in found) [names addObject:[f substringFromIndex:MIN(dir.length + 1, f.length)]];
-            if (error) *error = [NSString stringWithFormat:NSLocalizedString(@"It holds data of several apps (%@). Pick one of these folders instead.", nil),
-                                 [names componentsJoinedByString:@", "]];
+            if (error) *error = WQLocalizedFormat(@"It holds data of several apps (%@). Pick one of these folders instead.",
+                                                       [names componentsJoinedByString:@", "]);
             return nil;
         }
         level = next;
     }
-    if (error) *error = NSLocalizedString(@"No Documents or Library folder was found in it.", nil);
+    if (error) *error = WQLocalized(@"No Documents or Library folder was found in it.");
     return nil;
 }
 

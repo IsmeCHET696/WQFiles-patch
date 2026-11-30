@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before was not kept (Keep Data Before Restore is off)." = "App Group %@ znów zawiera pliki z kopii. Wcześniejsze dane nie zostały zachowane (Zachowaj dane przed przywróceniem jest wyłączone).";
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "App Group %@ znów zawiera pliki z kopii. Wcześniejsze dane zachowano jako kopię %@.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "Kopia nie zgadza się z oryginałem (%@); dziennik zawiera wszystkie różnice";
+"Release Notes" = "Informacje o wydaniu";

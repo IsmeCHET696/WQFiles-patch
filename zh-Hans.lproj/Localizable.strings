@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before was not kept (Keep Data Before Restore is off)." = "应用组 %@ 已恢复为备份中的文件。之前的数据未保留（“还原前保留数据”已关闭）。";
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "应用组 %@ 已恢复为备份中的文件。之前的数据保留为备份 %@。%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "副本与原件不一致（%@）；所有差异已列在日志中";
+"Release Notes" = "版本说明";

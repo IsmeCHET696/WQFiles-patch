@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before was not kept (Keep Data Before Restore is off)." = "The App Group %@ holds the backup's files again. The data from before was not kept (Keep Data Before Restore is off).";
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "The copy doesn't match the original (%@); the Log lists every difference";
+"Release Notes" = "Release Notes";

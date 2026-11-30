@@ -1184,3 +1184,4 @@
 "The App Group %@ holds the backup's files again. The data from before was not kept (Keep Data Before Restore is off)." = "عادت ملفات النسخة الاحتياطية إلى مجموعة التطبيقات %@. لم يُحتفظ بالبيانات السابقة (الاحتفاظ بالبيانات قبل الاستعادة متوقف).";
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "عادت ملفات النسخة الاحتياطية إلى مجموعة التطبيقات %@. البيانات السابقة محفوظة كنسخة %@.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "النسخة لا تطابق الأصل (%@)؛ يسرد السجل كل الاختلافات";
+"Release Notes" = "ملاحظات الإصدار";

@@ -4858,7 +4858,7 @@ static NSString *wq_deleted_place(NSString *original)
 @property (nonatomic, copy, nullable) void (^onPassed)(NSArray<WQHealthCheck *> *checks);
 @end
 
-static NSString *const kWQLanguagePref = @"WQLanguage";
+#define kWQLanguagePref WQLanguageDefaultsKey
 
 // The language picked in WQ Files, or nil for the device's.
 static NSString *wq_chosen_language(void)
@@ -4921,9 +4921,11 @@ static UIImage *wq_language_flag(NSString *code)
 
 // iOS only offers Settings → WQ Files → Language when the device has more
 // than one preferred language, so WQ Files has its own list, built from the
-// languages the app ships. The choice is this app's AppleLanguages default,
-// which iOS applies at launch (text and right-to-left layout alike), so it
-// takes effect when WQ Files restarts.
+// languages the app ships. The choice takes effect when WQ Files restarts:
+// WQLocalized reads the picked language's table itself, and the AppleLanguages
+// default makes iOS use it too (system buttons, right-to-left layout). Inside
+// LiveContainer iOS doesn't apply that default, so the table is what counts
+// (#77); main() then sets the layout direction.
 @interface WQLanguageViewController : UITableViewController
 @end
 
@@ -4977,7 +4979,7 @@ static UIImage *wq_language_flag(NSString *code)
     c.imageProperties.reservedLayoutSize = CGSizeMake(34, 0);
     if (!code.length) c.imageProperties.tintColor = UIColor.secondaryLabelColor;
     // Like iOS: each language in its own name, and in the one shown now.
-    NSString *shownLanguage = NSBundle.mainBundle.preferredLocalizations.firstObject ?: @"en";
+    NSString *shownLanguage = WQLanguageInUse();
     if (code.length) {
         NSLocale *shown = [NSLocale localeWithLocaleIdentifier:shownLanguage];
         NSString *here = [code containsString:@"-"] && ![code isEqualToString:@"zh-Hans"]
@@ -5019,6 +5021,226 @@ static UIImage *wq_language_flag(NSString *code)
 }
 
 @end
+
+#pragma mark - Release notes (#75)
+
+// The notes of every version are in the app (build.sh copies
+// RELEASE_NOTES_<version>.md into ReleaseNotes), so they can be read offline.
+static NSString *wq_release_notes_dir(void)
+{
+    return [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"ReleaseNotes"];
+}
+
+// Newest first; 0.9.10 comes after 0.9.9, and 0.9 before 0.9.1.
+static NSArray<NSString *> *wq_release_note_versions(void)
+{
+    NSMutableArray<NSString *> *versions = [NSMutableArray new];
+    NSString *prefix = @"RELEASE_NOTES_";
+    for (NSString *name in [NSFileManager.defaultManager contentsOfDirectoryAtPath:wq_release_notes_dir() error:nil] ?: @[]) {
+        if (![name hasPrefix:prefix] || ![name.pathExtension isEqualToString:@"md"]) continue;
+        NSString *version = [name.stringByDeletingPathExtension substringFromIndex:prefix.length];
+        if (version.length) [versions addObject:version];
+    }
+    [versions sortUsingComparator:^NSComparisonResult(NSString *x, NSString *y) {
+        return [y compare:x options:NSNumericSearch];
+    }];
+    return versions;
+}
+
+static NSString *wq_release_notes_text(NSString *version)
+{
+    NSString *file = [NSString stringWithFormat:@"RELEASE_NOTES_%@.md", version];
+    return [NSString stringWithContentsOfFile:[wq_release_notes_dir() stringByAppendingPathComponent:file]
+                                     encoding:NSUTF8StringEncoding error:nil];
+}
+
+// The sentence under the title that says what the version is about.
+static NSString *wq_release_notes_summary(NSString *markdown)
+{
+    BOOL afterTitle = NO;
+    for (NSString *raw in [markdown componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *line = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (!afterTitle) { afterTitle = [line hasPrefix:@"# "]; continue; }
+        if (!line.length) continue;
+        if ([line hasPrefix:@"#"] || [line hasPrefix:@"-"] || [line hasPrefix:@">"]) return nil;
+        NSAttributedString *plain = [[NSAttributedString alloc] initWithMarkdownString:line options:nil baseURL:nil error:nil];
+        return plain.string.length ? plain.string : line;
+    }
+    return nil;
+}
+
+// One line's bold, code and links, in the given font.
+static NSAttributedString *wq_release_notes_inline(NSString *text, UIFont *font, UIColor *color)
+{
+    NSAttributedStringMarkdownParsingOptions *options = [NSAttributedStringMarkdownParsingOptions new];
+    options.interpretedSyntax = NSAttributedStringMarkdownInterpretedSyntaxInlineOnlyPreservingWhitespace;
+    NSAttributedString *parsed = [[NSAttributedString alloc] initWithMarkdownString:text options:options baseURL:nil error:nil];
+    NSMutableAttributedString *out = [[NSMutableAttributedString alloc] initWithString:parsed ? parsed.string : text
+                                                                           attributes:@{ NSFontAttributeName: font, NSForegroundColorAttributeName: color }];
+    if (!parsed) return out;
+    UIFontDescriptor *boldDescriptor = [font.fontDescriptor fontDescriptorWithSymbolicTraits:font.fontDescriptor.symbolicTraits | UIFontDescriptorTraitBold];
+    UIFont *bold = boldDescriptor ? [UIFont fontWithDescriptor:boldDescriptor size:0] : font;
+    UIFont *code = [UIFont monospacedSystemFontOfSize:font.pointSize * 0.92 weight:UIFontWeightRegular];
+    [parsed enumerateAttributesInRange:NSMakeRange(0, parsed.length) options:0
+                            usingBlock:^(NSDictionary<NSAttributedStringKey, id> *attrs, NSRange range, BOOL *__unused stop) {
+        NSUInteger intent = [attrs[NSInlinePresentationIntentAttributeName] unsignedIntegerValue];
+        if (intent & NSInlinePresentationIntentCode) [out addAttribute:NSFontAttributeName value:code range:range];
+        else if (intent & NSInlinePresentationIntentStronglyEmphasized) [out addAttribute:NSFontAttributeName value:bold range:range];
+        NSURL *link = attrs[NSLinkAttributeName];
+        if ([link isKindOfClass:NSURL.class] && ([link.scheme isEqualToString:@"https"] || [link.scheme isEqualToString:@"http"]))
+            [out addAttribute:NSLinkAttributeName value:link range:range];
+    }];
+    return out;
+}
+
+// The notes are written for the GitHub release page: titles, bullets (two
+// levels), the "> Requires" lines, bold, code and links. That much is shown
+// as on the page; the notes are in English, so they stay left to right.
+static NSAttributedString *wq_release_notes_attributed(NSString *markdown)
+{
+    NSMutableAttributedString *out = [NSMutableAttributedString new];
+    UIFont *body = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    for (NSString *raw in [markdown componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *line = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        // The IPA can't hold its own hash; that line belongs to the release page.
+        if (!line.length || [line hasPrefix:@"SHA-256 of WQFiles.ipa"]) continue;
+        NSUInteger indent = [raw rangeOfCharacterFromSet:NSCharacterSet.whitespaceCharacterSet.invertedSet].location;
+        UIFont *font = body;
+        UIColor *color = UIColor.labelColor;
+        NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
+        style.baseWritingDirection = NSWritingDirectionLeftToRight;
+        style.alignment = NSTextAlignmentLeft;
+        style.paragraphSpacing = 8;
+        NSString *bullet = nil;
+        if ([line hasPrefix:@"## "]) {
+            line = [line substringFromIndex:3];
+            font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+            style.paragraphSpacingBefore = 14;
+        } else if ([line hasPrefix:@"# "]) {
+            line = [line substringFromIndex:2];
+            font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
+            UIFontDescriptor *d = [font.fontDescriptor fontDescriptorWithSymbolicTraits:UIFontDescriptorTraitBold];
+            if (d) font = [UIFont fontWithDescriptor:d size:0];
+            style.paragraphSpacingBefore = 6;
+        } else if ([line hasPrefix:@"> "]) {
+            line = [line substringFromIndex:2];
+            font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+            color = UIColor.secondaryLabelColor;
+        } else if ([line hasPrefix:@"- "]) {
+            line = [line substringFromIndex:2];
+            BOOL nested = indent >= 2;
+            bullet = nested ? @"◦" : @"•";
+            CGFloat lead = nested ? 20 : 0;
+            style.firstLineHeadIndent = lead;
+            style.headIndent = lead + 16;
+            style.tabStops = @[[[NSTextTab alloc] initWithTextAlignment:NSTextAlignmentLeft location:lead + 16 options:@{}]];
+            style.paragraphSpacing = 5;
+        }
+        NSMutableAttributedString *paragraph = [NSMutableAttributedString new];
+        if (bullet)
+            [paragraph appendAttributedString:[[NSAttributedString alloc] initWithString:[bullet stringByAppendingString:@"\t"]
+                attributes:@{ NSFontAttributeName: font, NSForegroundColorAttributeName: UIColor.secondaryLabelColor }]];
+        [paragraph appendAttributedString:wq_release_notes_inline(line, font, color)];
+        [paragraph appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n" attributes:@{ NSFontAttributeName: font }]];
+        [paragraph addAttribute:NSParagraphStyleAttributeName value:style range:NSMakeRange(0, paragraph.length)];
+        [out appendAttributedString:paragraph];
+    }
+    return out;
+}
+
+@interface WQReleaseNoteViewController : UIViewController
+- (instancetype)initWithVersion:(NSString *)version;
+@end
+
+@implementation WQReleaseNoteViewController {
+    NSString *_version;
+}
+
+- (instancetype)initWithVersion:(NSString *)version
+{
+    if ((self = [super initWithNibName:nil bundle:nil])) {
+        _version = [version copy];
+        self.title = version;
+    }
+    return self;
+}
+
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    self.view.backgroundColor = UIColor.systemBackgroundColor;
+    UITextView *text = [[UITextView alloc] initWithFrame:self.view.bounds];
+    text.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    text.editable = NO;
+    text.backgroundColor = UIColor.clearColor;
+    text.textContainerInset = UIEdgeInsetsMake(16, 14, 24, 14);
+    text.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
+    text.attributedText = wq_release_notes_attributed(wq_release_notes_text(_version) ?: @"");
+    [self.view addSubview:text];
+}
+
+@end
+
+@interface WQReleaseNotesViewController : UITableViewController
+@end
+
+@implementation WQReleaseNotesViewController {
+    NSArray<NSString *> *_versions;
+    NSMutableDictionary<NSString *, NSString *> *_summaries;
+}
+
+- (instancetype)init
+{
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        self.title = WQLocalized(@"Release Notes");
+        _versions = wq_release_note_versions();
+        _summaries = [NSMutableDictionary new];
+    }
+    return self;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return (NSInteger)_versions.count; }
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"n"]
+        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"n"];
+    NSString *version = _versions[(NSUInteger)indexPath.row];
+    NSString *summary = _summaries[version];
+    if (!summary) {
+        summary = wq_release_notes_summary(wq_release_notes_text(version) ?: @"") ?: @"";
+        _summaries[version] = summary;
+    }
+    UIListContentConfiguration *c = [UIListContentConfiguration subtitleCellConfiguration];
+    BOOL installed = [version isEqualToString:NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"]];
+    c.text = installed ? [NSString stringWithFormat:@"%@ (%@)", version, WQLocalized(@"Installed")] : version;
+    c.secondaryText = summary.length ? summary : nil;
+    c.secondaryTextProperties.color = UIColor.secondaryLabelColor;
+    c.secondaryTextProperties.numberOfLines = 3;
+    cell.contentConfiguration = c;
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    return cell;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    [self.navigationController pushViewController:[[WQReleaseNoteViewController alloc] initWithVersion:_versions[(NSUInteger)indexPath.row]]
+                                         animated:YES];
+}
+
+@end
+
+// A build without the notes (built by hand from a partial checkout) shows the
+// release page instead of an empty list.
+static void wq_open_release_notes(UINavigationController *nav)
+{
+    if (wq_release_note_versions().count) {
+        [nav pushViewController:[WQReleaseNotesViewController new] animated:YES];
+        return;
+    }
+    [UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/kolbicz/WQFiles/releases"] options:@{} completionHandler:nil];
+}
 
 #pragma mark - Recent
 
@@ -6712,7 +6934,7 @@ static NSString *const kWQTroubleshootingFooter =
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
-    return section == 0 ? 10 : section == 1 ? 5 : 1;   // row 6: Show Folder Sizes, row 7: Theme, row 8: App Store Icons, row 9: Shortcuts; section 1 row 2: Inspectors
+    return section == 0 ? 10 : section == 1 ? 6 : 1;   // row 6: Show Folder Sizes, row 7: Theme, row 8: App Store Icons, row 9: Shortcuts; section 1 row 2: Inspectors, row 4: Release Notes
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
@@ -6815,14 +7037,14 @@ static NSString *const kWQTroubleshootingFooter =
         cell.accessoryType = UITableViewCellAccessoryNone;
         return cell;
     }
-    NSArray<NSString *> *titles = @[@"Language", @"Sharing Password", @"Inspectors", @"Log", @"About"];
-    NSArray<NSString *> *symbols = @[@"globe", @"key", @"curlybraces", @"doc.plaintext", @"info.circle"];
+    NSArray<NSString *> *titles = @[@"Language", @"Sharing Password", @"Inspectors", @"Log", @"Release Notes", @"About"];
+    NSArray<NSString *> *symbols = @[@"globe", @"key", @"curlybraces", @"doc.plaintext", @"list.bullet.rectangle", @"info.circle"];
     c.text = WQLocalizedNullable(titles[(NSUInteger)indexPath.row]);
     c.image = [UIImage systemImageNamed:symbols[(NSUInteger)indexPath.row]];
     if (indexPath.row == 0) c.secondaryText = wq_language_name(wq_chosen_language());
     if (indexPath.row == 1) c.secondaryText = _passwordSummary;
     if (indexPath.row == 2) c.secondaryText = _inspectorsSummary;
-    if (indexPath.row == 4) c.secondaryText = wq_app_version_line();
+    if (indexPath.row == 5) c.secondaryText = wq_app_version_line();
     cell.contentConfiguration = c;
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     return cell;
@@ -6846,6 +7068,8 @@ static NSString *const kWQTroubleshootingFooter =
         wq_open_inspectors_folder(self.navigationController);
     } else if (indexPath.row == 3) {
         [self.navigationController pushViewController:[WQLogViewController new] animated:YES];
+    } else if (indexPath.row == 4) {
+        wq_open_release_notes(self.navigationController);
     } else {
         NSString *version = [NSString stringWithFormat:@"%@\n\n%@", wq_app_version_line(), WQLocalizedNullable(@"Sandbox escape: worse_query by @forcequitOS")];
         UIAlertController *alert = wq_alert_controller(@"WQ Files", version, UIAlertControllerStyleAlert);
@@ -7292,7 +7516,7 @@ static NSString *const kWQTroubleshootingFooter =
     // System Groups is the extra last row, on iOS 27 only.
     if (section == 3) return 1;
     if (section == 2) return 11;   // row 7: Sharing Password, row 8: Show Folder Sizes, row 9: App Store Icons, row 10: Shortcuts
-    return section == 0 ? (NSInteger)_locations.count + (wq_system_areas_reachable() ? 1 : 0) : 10;
+    return section == 0 ? (NSInteger)_locations.count + (wq_system_areas_reachable() ? 1 : 0) : 11;   // row 10: Release Notes
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
@@ -7410,7 +7634,8 @@ static NSString *const kWQTroubleshootingFooter =
         NSArray *tools = @[@[@"Apps", @"square.grid.3x3"], @[@"Cache Cleaner", @"trash"], @[@"Go to Path…", @"arrow.right.circle"],
                            @[@"App Backups", @"clock.arrow.circlepath"], @[@"Backups", @"clock.arrow.circlepath"],
                            @[@"Recently Deleted", @"trash.circle"], @[@"Log", @"doc.plaintext"], @[@"Favorites", @"star"],
-                           @[@"Recent", @"clock"], @[@"Inspectors", @"curlybraces"]];
+                           @[@"Recent", @"clock"], @[@"Inspectors", @"curlybraces"],
+                           @[@"Release Notes", @"list.bullet.rectangle"]];
         c.text = WQLocalizedNullable(tools[(NSUInteger)indexPath.row][0]);
         c.image = [UIImage systemImageNamed:tools[(NSUInteger)indexPath.row][1]];
     }
@@ -7464,6 +7689,9 @@ static NSString *const kWQTroubleshootingFooter =
         next = [WQRecentsViewController new];
     } else if (indexPath.row == 9) {
         wq_open_inspectors_folder(self.navigationController);
+        return;
+    } else if (indexPath.row == 10) {
+        wq_open_release_notes(self.navigationController);
         return;
     } else {
         next = [WQLogViewController new];
@@ -7842,7 +8070,7 @@ static NSString *wq_duration_text(double seconds)
 static NSString *wq_count_text(int64_t n)
 {
     // Japanese counts in 万 (10,000); "%.0f million" would read "2 百万".
-    if (n >= 1000000 && [NSBundle.mainBundle.preferredLocalizations.firstObject hasPrefix:@"ja"])
+    if (n >= 1000000 && [WQLanguageInUse() hasPrefix:@"ja"])
         return [NSString stringWithFormat:@"%.0f万", n / 1e4];
     if (n >= 1000000) return WQLocalizedFormat(@"%.0f million", n / 1e6);
     return [NSNumberFormatter localizedStringFromNumber:@(n) numberStyle:NSNumberFormatterDecimalStyle];
@@ -8052,6 +8280,18 @@ int main(int argc, char *argv[])
         // Temporary media copies and share exports left by earlier runs.
         wq_media_sweep_stale();
         wq_share_sweep_stale_exports();
+        // The picked language when iOS launched the app in another one
+        // (LiveContainer, #77): the text comes from the picked table, and the
+        // layout direction has to follow it as well.
+        NSString *launched = NSBundle.mainBundle.preferredLocalizations.firstObject ?: @"en";
+        NSString *used = WQLanguageInUse();
+        if (![used isEqualToString:launched]) {
+            NSLocaleLanguageDirection want = [NSLocale characterDirectionForLanguage:used];
+            if (want != [NSLocale characterDirectionForLanguage:launched])
+                UIView.appearance.semanticContentAttribute = want == NSLocaleLanguageDirectionRightToLeft
+                    ? UISemanticContentAttributeForceRightToLeft : UISemanticContentAttributeForceLeftToRight;
+            wq_log(@"language: %@ picked in WQ Files; iOS launched the app in %@", used, launched);
+        }
         return UIApplicationMain(argc, argv, nil, NSStringFromClass(WQAppDelegate.class));
     }
 }

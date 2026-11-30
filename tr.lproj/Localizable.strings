@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before was not kept (Keep Data Before Restore is off)." = "%@ Uygulama Grubunda yedeğin dosyaları yeniden var. Önceki veriler saklanmadı (Geri Yükleme Öncesi Yedeği Sakla kapalı).";
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "%@ Uygulama Grubunda yedeğin dosyaları yeniden var. Önceki veriler %@ yedeği olarak saklanıyor.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "Kopya orijinalle eşleşmiyor (%@); tüm farklar Günlük'te listeleniyor";
+"Release Notes" = "Sürüm Notları";

@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before was not kept (Keep Data Before Restore is off)." = "App Group %@ มีไฟล์จากข้อมูลสำรองอีกครั้ง ข้อมูลก่อนหน้าไม่ได้เก็บไว้ (ปิด เก็บข้อมูลสำรองก่อนกู้คืน อยู่)";
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "App Group %@ มีไฟล์จากข้อมูลสำรองอีกครั้ง ข้อมูลก่อนหน้าเก็บไว้เป็นข้อมูลสำรอง %@%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "สำเนาไม่ตรงกับต้นฉบับ (%@) บันทึกแสดงความแตกต่างทั้งหมด";
+"Release Notes" = "บันทึกประจำรุ่น";
