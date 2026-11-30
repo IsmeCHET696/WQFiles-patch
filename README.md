@@ -417,6 +417,17 @@ and only change what you understand.
   issued for the real group folder. WQ Files uses the real one (Log:
   `App group: LiveContainer stand-in …; using the real group folder …`).
 
+- **Picking a folder does nothing**: **Import as Backup… → Folder** or
+  **Import Folder** opens the Files sheet, but after **Open** nothing happens
+  (no `import backup …` line in **Log**). This was traced to how the app was
+  installed: put on the device directly over USB with `ios-deploy` or
+  `ideviceinstaller`, iOS doesn't hand a picked folder back to the app, while
+  picking a file still works. Seen on iOS 27.2.1
+  ([#72](https://github.com/kolbicz/WQFiles/issues/72)). Install with
+  AltStore, SideStore or another tool from
+  [Signing](#signing-the-app-group) instead, or zip the folder and pick the
+  ZIP with **File**.
+
 - **Every folder refused (`token cache recovery failed`)**: WQ Files briefly
   swaps its own `Library/Caches` folder in the App Group to get each access
   token. If a swap was interrupted, or another app sharing the App Group
