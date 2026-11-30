@@ -808,12 +808,18 @@ static BOOL wq_dir_size_cancellable(NSString *dir, NSString *taskID, WQScanCance
     NSDictionary *result = _scanTask.result;
     BOOL resultChanged = result && result != _shownScanResult;
     if (resultChanged) {
+        // The result rows carry no backups. Keep the ones the list already
+        // knew until refreshBackups reads them again: otherwise the Backed Up
+        // filter empties the list after every rescan and fills it again.
+        NSMutableDictionary<NSString *, NSArray *> *knownBackups = [NSMutableDictionary new];
+        for (WQAppItem *old in _apps)
+            if (old.bundleID.length && old.backups.count) knownBackups[old.bundleID] = old.backups;
         NSMutableArray *rows = [NSMutableArray new];
         for (id encoded in [result[@"rows"] isKindOfClass:NSArray.class] ? result[@"rows"] : @[]) {
             if (![encoded isKindOfClass:NSDictionary.class]) continue;
             WQAppItem *item = [WQAppItem new];
             WQScanDecode(item, encoded, @[@"container", @"bundleID", @"name"], @[@"bytes", @"sizeKnown", @"hasAccess", @"hasIdentity", @"containerDevice", @"containerInode", @"installState"]);
-            item.backups = @[];
+            item.backups = (item.bundleID.length ? knownBackups[item.bundleID] : nil) ?: @[];
             [rows addObject:item];
         }
         _apps = rows;
