@@ -749,7 +749,6 @@
 "This permanently removes %lu complete backup and everything inside it. It cannot be undone." = "Isso remove permanentemente %lu backup completo e tudo o que há nele. Não é possível desfazer.";
 "This permanently removes %lu complete backups and everything inside them. It cannot be undone." = "Isso remove permanentemente %lu backups completos e tudo o que há neles. Não é possível desfazer.";
 "Turn on Allow Deleting on the start screen of WQ Files to delete, clear or clean." = "Ative Permitir apagar na tela inicial do WQ Files para apagar, limpar ou remover dados.";
-"WQ Files needs an App Group to reach other apps' folders, and the tool that signed it removed it. Without it nothing can be opened, and app lists stay empty or show \"NO TOKEN\".\n\nRe-install WQ Files with AltStore, SideStore or Impactor (they create the App Group; Sideloadly doesn't), or with a provisioning profile that contains one. Wildcard certificates (as used by many Feather/ESign setups) can't." = "O WQ Files precisa de um App Group para acessar as pastas de outros apps, e a ferramenta que o assinou o removeu. Sem ele, nada pode ser aberto, e as listas de apps ficam vazias ou mostram \"NO TOKEN\".\n\nReinstale o WQ Files com AltStore, SideStore ou Impactor (eles criam o App Group; o Sideloadly não), ou com um provisioning profile que contenha um. Certificados curinga (usados em muitas configurações do Feather/ESign) não funcionam.";
 
 /* 0.9.1: offloaded apps, Import as Backup, Keep Data Before Restore */
 " · offloaded" = " · descarregado";

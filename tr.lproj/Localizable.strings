@@ -749,7 +749,6 @@
 "This permanently removes %lu complete backup and everything inside it. It cannot be undone." = "%lu tam yedek ve içindeki her şey kalıcı olarak kaldırılır. Bu işlem geri alınamaz.";
 "This permanently removes %lu complete backups and everything inside them. It cannot be undone." = "%lu tam yedek ve içindeki her şey kalıcı olarak kaldırılır. Bu işlem geri alınamaz.";
 "Turn on Allow Deleting on the start screen of WQ Files to delete, clear or clean." = "Silmek, temizlemek veya boşaltmak için WQ Files'ın ana ekranında Silmeye İzin Ver'i açın.";
-"WQ Files needs an App Group to reach other apps' folders, and the tool that signed it removed it. Without it nothing can be opened, and app lists stay empty or show \"NO TOKEN\".\n\nRe-install WQ Files with AltStore, SideStore or Impactor (they create the App Group; Sideloadly doesn't), or with a provisioning profile that contains one. Wildcard certificates (as used by many Feather/ESign setups) can't." = "WQ Files'ın diğer uygulamaların klasörlerine erişmesi için bir App Group gerekir ve onu imzalayan araç bunu kaldırdı. Bu olmadan hiçbir şey açılamaz ve uygulama listeleri boş kalır veya \"NO TOKEN\" gösterir.\n\nWQ Files'ı AltStore, SideStore veya Impactor ile (App Group oluştururlar; Sideloadly oluşturmaz) ya da App Group içeren bir provisioning profili ile yeniden yükleyin. Joker karakterli sertifikalar (birçok Feather/ESign kurulumunda kullanılır) App Group içeremez.";
 
 /* 0.9.1: offloaded apps, Import as Backup, Keep Data Before Restore */
 " · offloaded" = " · yüklemesi kaldırıldı";

@@ -491,9 +491,10 @@ of **Log** shows the group it got, or "No App Group" when it got none.
 - **AltStore, SideStore or [Impactor](https://github.com/claration/impactor)
   with your Apple ID** (free or paid): they create the App Group
   automatically. This is the easiest way. Impactor runs on macOS, Windows and
-  Linux; it's confirmed to work with a paid developer account. **Sideloadly
-  doesn't add the App Group**, so WQ Files signed with it reports "No App
-  Group".
+  Linux; it's confirmed to work with a paid developer account. **Sideloadly**
+  works with a paid developer account (tested). With a free Apple ID it may
+  not add the App Group; if the Log says "No App Group", use one of the tools
+  above.
 - **Feather, ESign and similar tools with a certificate (.p12) and a
   provisioning profile:** the profile has to contain an App Group. Wildcard
   profiles (App ID `*`), which most certificate sellers provide, can't contain

@@ -749,7 +749,6 @@
 "This permanently removes %lu complete backup and everything inside it. It cannot be undone." = "การดำเนินการนี้จะลบข้อมูลสำรองที่สมบูรณ์ %lu รายการและทุกอย่างในนั้นอย่างถาวร ไม่สามารถเลิกทำได้";
 "This permanently removes %lu complete backups and everything inside them. It cannot be undone." = "การดำเนินการนี้จะลบข้อมูลสำรองที่สมบูรณ์ %lu รายการและทุกอย่างในนั้นอย่างถาวร ไม่สามารถเลิกทำได้";
 "Turn on Allow Deleting on the start screen of WQ Files to delete, clear or clean." = "เปิด อนุญาตให้ลบ ในหน้าจอเริ่มต้นของ WQ Files เพื่อลบ ล้าง หรือทำความสะอาด";
-"WQ Files needs an App Group to reach other apps' folders, and the tool that signed it removed it. Without it nothing can be opened, and app lists stay empty or show \"NO TOKEN\".\n\nRe-install WQ Files with AltStore, SideStore or Impactor (they create the App Group; Sideloadly doesn't), or with a provisioning profile that contains one. Wildcard certificates (as used by many Feather/ESign setups) can't." = "WQ Files ต้องใช้ App Group เพื่อเข้าถึงโฟลเดอร์ของแอปอื่น และเครื่องมือที่ลงชื่อได้ลบออกไปแล้ว หากไม่มีจะเปิดอะไรไม่ได้ และรายการแอปจะว่างเปล่าหรือแสดง \"NO TOKEN\"\n\nติดตั้ง WQ Files ใหม่ด้วย AltStore, SideStore หรือ Impactor (สร้าง App Group ให้ ส่วน Sideloadly ไม่สร้าง) หรือใช้ provisioning profile ที่มี App Group ใบรับรองแบบ Wildcard (ที่หลายการตั้งค่า Feather/ESign ใช้) ใช้ไม่ได้";
 
 /* 0.9.1: offloaded apps, Import as Backup, Keep Data Before Restore */
 " · offloaded" = " · ถอนการติดตั้งชั่วคราว";

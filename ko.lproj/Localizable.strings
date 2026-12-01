@@ -749,7 +749,6 @@
 "This permanently removes %lu complete backup and everything inside it. It cannot be undone." = "%lu개의 완전한 백업과 그 안의 모든 항목이 영구적으로 제거됩니다. 이 작업은 실행 취소할 수 없습니다.";
 "This permanently removes %lu complete backups and everything inside them. It cannot be undone." = "%lu개의 완전한 백업과 그 안의 모든 항목이 영구적으로 제거됩니다. 이 작업은 실행 취소할 수 없습니다.";
 "Turn on Allow Deleting on the start screen of WQ Files to delete, clear or clean." = "삭제, 지우기 또는 정리를 수행하려면 WQ Files 시작 화면에서 ‘삭제 허용’을 켜십시오.";
-"WQ Files needs an App Group to reach other apps' folders, and the tool that signed it removed it. Without it nothing can be opened, and app lists stay empty or show \"NO TOKEN\".\n\nRe-install WQ Files with AltStore, SideStore or Impactor (they create the App Group; Sideloadly doesn't), or with a provisioning profile that contains one. Wildcard certificates (as used by many Feather/ESign setups) can't." = "WQ Files가 다른 앱의 폴더에 접근하려면 App Group이 필요하지만, 서명 도구가 이를 제거했습니다. App Group이 없으면 아무것도 열 수 없으며 앱 목록이 비어 있거나 \"NO TOKEN\"으로 표시됩니다.\n\nAltStore, SideStore 또는 Impactor(이 도구들은 App Group을 생성하며, Sideloadly는 생성하지 않음)를 사용하거나 App Group이 포함된 프로비저닝 프로파일을 사용하여 WQ Files를 다시 설치하십시오. 와일드카드 인증서(많은 Feather/ESign 설정에서 사용됨)로는 지원되지 않습니다.";
 
 /* 0.9.1: offloaded apps, Import as Backup, Keep Data Before Restore */
 " · offloaded" = " · 정리됨";

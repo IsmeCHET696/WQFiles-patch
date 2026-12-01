@@ -749,7 +749,6 @@
 "This permanently removes %lu complete backup and everything inside it. It cannot be undone." = "这会永久删除 %lu 个完整备份及其中的所有内容，且无法撤销。";
 "This permanently removes %lu complete backups and everything inside them. It cannot be undone." = "这会永久删除 %lu 个完整备份及其中的所有内容，且无法撤销。";
 "Turn on Allow Deleting on the start screen of WQ Files to delete, clear or clean." = "请在 WQ Files 首页开启“允许删除”后，才能删除、清除或清理。";
-"WQ Files needs an App Group to reach other apps' folders, and the tool that signed it removed it. Without it nothing can be opened, and app lists stay empty or show \"NO TOKEN\".\n\nRe-install WQ Files with AltStore, SideStore or Impactor (they create the App Group; Sideloadly doesn't), or with a provisioning profile that contains one. Wildcard certificates (as used by many Feather/ESign setups) can't." = "WQ Files 需要应用组（App Group）才能访问其他应用的文件夹，而签名工具把它移除了。没有它，任何内容都无法打开，应用列表会为空或显示“无令牌”。\n\n请使用 AltStore、SideStore 或 Impactor 重新安装 WQ Files（它们会创建应用组；Sideloadly 不会），或使用包含应用组的描述文件。通配符证书（许多 Feather/ESign 方案使用）无法做到。";
 
 /* 0.9.1: offloaded apps, Import as Backup, Keep Data Before Restore */
 " · offloaded" = " · 已卸载";
