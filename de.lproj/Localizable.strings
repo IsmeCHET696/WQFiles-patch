@@ -1184,3 +1184,4 @@
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "Die App Group %@ enthält wieder die Dateien des Backups. Die Daten von vorher sind als Backup %@ gesichert.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "Die Kopie stimmt nicht mit dem Original überein (%@); das Protokoll listet alle Unterschiede";
 "Release Notes" = "Versionshinweise";
+"The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "Die App hat ihre Dateien während des Kopierens ständig geändert. Schließe sie (im App-Umschalter wegwischen), warte kurz und versuche es erneut";

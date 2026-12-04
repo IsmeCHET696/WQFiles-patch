@@ -1184,3 +1184,4 @@
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "App グループ %@ にバックアップのファイルが戻りました。以前のデータはバックアップ %@ として保持されています。%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "コピーが元と一致しません（%@）。すべての違いはログに記載されています";
 "Release Notes" = "リリースノート";
+"The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "コピー中にアプリがファイルを変更し続けました。アプリを閉じて（Appスイッチャーで上にスワイプ）、少し待ってからもう一度お試しください";

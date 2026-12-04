@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "Nhóm ứng dụng %@ lại có các tệp của bản sao lưu. Dữ liệu trước đó được giữ thành bản sao lưu %@.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "Bản sao không khớp với bản gốc (%@); Nhật ký liệt kê mọi khác biệt";
 "Release Notes" = "Ghi chú phát hành";
+"The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "Ứng dụng liên tục thay đổi tệp của nó trong khi sao chép. Hãy đóng ứng dụng (vuốt lên trong trình chuyển đổi ứng dụng), đợi một lát rồi thử lại";

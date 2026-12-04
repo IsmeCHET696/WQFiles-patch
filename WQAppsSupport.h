@@ -323,18 +323,14 @@ static inline NSDictionary<NSString *, NSString *> *WQAppsSupportTreeShapeItems(
     return items;
 }
 
-// Every item where `copy` differs from `original`, sorted, as
-// "path: missing in the copy", "path: only in the copy" or
-// "path: <original> -> <copy>". `limit` caps the list; *total gets the count.
-static inline NSArray<NSString *> *WQAppsSupportTreeShapeDifferences(NSString *original, NSString *copy,
-                                                                    NSUInteger limit, NSUInteger *total)
+// Every item whose description differs between two item maps, sorted, as
+// "path: missing in the copy", "path: only in the copy" or "path: <a> -> <b>".
+// `limit` caps the list; *total gets the count.
+static inline NSArray<NSString *> *WQAppsSupportItemDifferences(NSDictionary<NSString *, NSString *> *a,
+                                                                NSDictionary<NSString *, NSString *> *b,
+                                                                NSString *goneText, NSString *newText,
+                                                                NSUInteger limit, NSUInteger *total)
 {
-    if (total) *total = 0;
-    NSDictionary *a = WQAppsSupportTreeShapeItems(original), *b = WQAppsSupportTreeShapeItems(copy);
-    if (!a || !b) {
-        if (total) *total = 1;
-        return @[!a ? @"the original can't be read" : @"the copy can't be read"];
-    }
     NSMutableSet *names = [NSMutableSet setWithArray:a.allKeys];
     [names addObjectsFromArray:b.allKeys];
     NSMutableArray<NSString *> *out = [NSMutableArray new];
@@ -344,12 +340,48 @@ static inline NSArray<NSString *> *WQAppsSupportTreeShapeDifferences(NSString *o
         if (x && y && [x isEqualToString:y]) continue;
         count++;
         if (out.count >= limit) continue;
-        if (!y) [out addObject:[NSString stringWithFormat:@"%@: missing in the copy (%@)", name, x]];
-        else if (!x) [out addObject:[NSString stringWithFormat:@"%@: only in the copy (%@)", name, y]];
+        if (!y) [out addObject:[NSString stringWithFormat:@"%@: %@ (%@)", name, goneText, x]];
+        else if (!x) [out addObject:[NSString stringWithFormat:@"%@: %@ (%@)", name, newText, y]];
         else [out addObject:[NSString stringWithFormat:@"%@: %@ -> %@", name, x, y]];
     }
     if (total) *total = count;
     return out;
+}
+
+// Every item where `copy` differs from `original` by the shape rules.
+static inline NSArray<NSString *> *WQAppsSupportTreeShapeDifferences(NSString *original, NSString *copy,
+                                                                    NSUInteger limit, NSUInteger *total)
+{
+    if (total) *total = 0;
+    NSDictionary *a = WQAppsSupportTreeShapeItems(original), *b = WQAppsSupportTreeShapeItems(copy);
+    if (!a || !b) {
+        if (total) *total = 1;
+        return @[!a ? @"the original can't be read" : @"the copy can't be read"];
+    }
+    return WQAppsSupportItemDifferences(a, b, @"missing in the copy", @"only in the copy", limit, total);
+}
+
+// What the identity signature compares, per item (inode, size, modification
+// and change time): two maps of the same tree taken at different times show
+// what was written in between. nil if the root can't be read.
+static inline NSDictionary<NSString *, NSString *> *WQAppsSupportTreeIdentityItems(NSString *path)
+{
+    struct stat rootStat;
+    if (lstat(path.fileSystemRepresentation, &rootStat) != 0 || !S_ISDIR(rootStat.st_mode)) return nil;
+    NSMutableDictionary<NSString *, NSString *> *items = [NSMutableDictionary new];
+    for (NSString *relative in WQAppsSupportSortedRelativePaths(path)) {
+        @autoreleasepool {
+            struct stat st;
+            if (lstat([path stringByAppendingPathComponent:relative].fileSystemRepresentation, &st) != 0) continue;
+            if (WQAppsSupportIsUnsupportedSpecial(st.st_mode)) continue;
+            items[relative] = [NSString stringWithFormat:@"%s %llu bytes, inode %llu, modified %ld.%09ld, changed %ld.%09ld",
+                               S_ISDIR(st.st_mode) ? "folder" : S_ISLNK(st.st_mode) ? "link" : "file",
+                               (unsigned long long)st.st_size, (unsigned long long)st.st_ino,
+                               (long)st.st_mtimespec.tv_sec, st.st_mtimespec.tv_nsec,
+                               (long)st.st_ctimespec.tv_sec, st.st_ctimespec.tv_nsec];
+        }
+    }
+    return items;
 }
 
 // Feeds the part digest and, while a listing is recorded, the item's own digest.

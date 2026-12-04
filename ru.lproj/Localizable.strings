@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "В группе приложений %@ снова файлы из резервной копии. Прежние данные сохранены как копия %@.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "Копия не совпадает с оригиналом (%@); все различия перечислены в журнале";
 "Release Notes" = "Примечания к выпуску";
+"The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "Приложение продолжало изменять свои файлы во время копирования. Закройте его (смахните в переключателе приложений), подождите немного и повторите попытку";

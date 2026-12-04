@@ -1184,3 +1184,4 @@
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "عادت ملفات النسخة الاحتياطية إلى مجموعة التطبيقات %@. البيانات السابقة محفوظة كنسخة %@.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "النسخة لا تطابق الأصل (%@)؛ يسرد السجل كل الاختلافات";
 "Release Notes" = "ملاحظات الإصدار";
+"The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "ظل التطبيق يغيّر ملفاته أثناء نسخها. أغلقه (اسحبه للأعلى في مبدّل التطبيقات)، وانتظر قليلًا ثم حاول مرة أخرى";

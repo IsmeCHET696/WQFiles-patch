@@ -382,13 +382,24 @@ static BOOL wq_validate_container(NSString *container, NSString *bundleID, dev_t
 
 // Sockets, FIFOs and device files are not copied and not compared (see
 // WQAppsSupportTreeSignatureOmitting); *omitted gets how many were left out.
-static BOOL wq_copy_part_and_verify(NSString *src, NSString *dst, NSUInteger *omitted, NSString **error)
+// *sourceChanged: the copy failed only because the source was written to
+// meanwhile, so trying again may work (a live app container).
+static BOOL wq_copy_part_and_verify_noting(NSString *src, NSString *dst, NSUInteger *omitted,
+                                           BOOL *sourceChanged, NSString **error)
 {
     if (omitted) *omitted = 0;
+    if (sourceChanged) *sourceChanged = NO;
     BOOL sourceBeforeExists = NO;
     NSString *sourceBefore = WQAppsSupportTreeSignature(src, YES, &sourceBeforeExists, error);
     if (!sourceBefore) return NO;
-    if (!wq_copy_contents(src, dst, error)) return NO;
+    if (!wq_copy_contents(src, dst, error)) {
+        // A file deleted mid-copy fails the copy itself.
+        if (sourceChanged) {
+            NSString *now = WQAppsSupportTreeSignature(src, YES, NULL, NULL);
+            if (now && ![now isEqualToString:sourceBefore]) *sourceChanged = YES;
+        }
+        return NO;
+    }
     BOOL srcExists = NO, dstExists = NO;
     NSString *sourceAfter = WQAppsSupportTreeSignature(src, YES, &srcExists, error);
     NSUInteger sourceOmitted = 0;
@@ -403,6 +414,7 @@ static BOOL wq_copy_part_and_verify(NSString *src, NSString *dst, NSUInteger *om
             // Same files, but the source's dates or inodes moved: something
             // wrote to it while it was copied.
             wq_log(@"copy %@: the source changed while it was copied (the copy itself matches)", src);
+            if (sourceChanged) *sourceChanged = YES;
             if (error) *error = WQLocalized(@"The source changed while it was being copied");
             return NO;
         }
@@ -413,6 +425,8 @@ static BOOL wq_copy_part_and_verify(NSString *src, NSString *dst, NSUInteger *om
                [sourceBefore isEqualToString:sourceAfter ?: @""] ? @"" : @"; the source also changed meanwhile");
         for (NSString *line in differences) wq_log(@"  %@", line);
         if (total > differences.count) wq_log(@"  … and %lu more", (unsigned long)(total - differences.count));
+        // An item added or removed in a live source mid-copy lands here too.
+        if (sourceChanged && sourceAfter && ![sourceBefore isEqualToString:sourceAfter]) *sourceChanged = YES;
         NSString *first = differences.firstObject;
         if (error) *error = first.length
             ? WQLocalizedFormat(@"The copy doesn't match the original (%@); the Log lists every difference", first)
@@ -422,6 +436,11 @@ static BOOL wq_copy_part_and_verify(NSString *src, NSString *dst, NSUInteger *om
     if (sourceOmitted) wq_log(@"copy %@: %lu sockets, pipes or device files left out", src, (unsigned long)sourceOmitted);
     if (omitted) *omitted = sourceOmitted;
     return YES;
+}
+
+static BOOL wq_copy_part_and_verify(NSString *src, NSString *dst, NSUInteger *omitted, NSString **error)
+{
+    return wq_copy_part_and_verify_noting(src, dst, omitted, NULL, error);
 }
 
 // An App Group folder's own metadata file stays (it holds the folder's
@@ -502,47 +521,91 @@ static NSString *wq_make_backup_from(NSString *bundleID, NSString *container, NS
         return nil;
     }
     NSMutableArray *parts = [NSMutableArray new];
-    NSMutableDictionary<NSString *, NSString *> *sourceStates = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSString *> *partHashes = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSDictionary *> *partListings = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSNumber *> *omittedSpecial = [NSMutableDictionary new];
     BOOL ok = YES;
-    for (NSString *part in backupParts) {
-        NSString *src = wq_part_path(container, part);
-        struct stat st;
-        if (!group && ![top containsObject:part]) continue;   // the app has none (decided from the container listing)
-        if (!wq_stat(src, &st)) { ok = NO; if (error) *error = WQLocalizedFormat(@"Cannot access %@", part); break; }
-        BOOL sourceExists = NO;
-        NSString *sourceState = WQAppsSupportTreeSignature(src, YES, &sourceExists, error);
-        if (!sourceState) { ok = NO; break; }
-        sourceStates[part] = sourceState;
-        NSString *stagedPart = [staging stringByAppendingPathComponent:part];
-        NSUInteger omitted = 0;
-        if (!wq_copy_part_and_verify(src, stagedPart, &omitted, error)) { ok = NO; break; }
-        if (omitted) omittedSpecial[part] = @(omitted);
-        BOOL stagedExists = NO;
-        NSMutableDictionary<NSString *, NSString *> *listing = [NSMutableDictionary new];
-        NSString *contentHash = WQAppsSupportTreeContentSignatureListing(stagedPart, &stagedExists, listing, error);
-        if (!contentHash || !stagedExists) {
-            ok = NO;
-            if (error && !*error) *error = WQLocalized(@"Cannot hash the staged backup part");
-            break;
-        }
-        partHashes[part] = contentHash;
-        partListings[part] = listing;
-        [parts addObject:part];
-    }
-    if (ok) {
+    // A live app (or iOS on its behalf: launch snapshots, caches, an
+    // extension) can write while the copy runs, most of all right after the
+    // app was installed or opened. Each attempt must be snapshot-consistent;
+    // when only the source moved, wait and try again, and log what changed
+    // between attempts so a report names the files.
+    static const NSUInteger kAttempts = 3;
+    NSMutableDictionary<NSString *, NSDictionary *> *changedState = nil;
+    for (NSUInteger attempt = 1; attempt <= kAttempts; attempt++) {
+        BOOL changed = NO;
+        ok = YES;
+        if (error) *error = nil;
+        [parts removeAllObjects]; [partHashes removeAllObjects];
+        [partListings removeAllObjects]; [omittedSpecial removeAllObjects];
+        for (NSString *name in [fm contentsOfDirectoryAtPath:staging error:nil])
+            [fm removeItemAtPath:[staging stringByAppendingPathComponent:name] error:nil];
+        NSMutableDictionary<NSString *, NSString *> *sourceStates = [NSMutableDictionary new];
         for (NSString *part in backupParts) {
             NSString *src = wq_part_path(container, part);
+            struct stat st;
+            if (!group && ![top containsObject:part]) continue;   // the app has none (decided from the container listing)
+            if (!wq_stat(src, &st)) { ok = NO; if (error) *error = WQLocalizedFormat(@"Cannot access %@", part); break; }
             BOOL sourceExists = NO;
             NSString *sourceState = WQAppsSupportTreeSignature(src, YES, &sourceExists, error);
-            NSString *before = sourceStates[part] ?: @"<missing>";
-            if (!sourceState || ![before isEqualToString:sourceState]) {
+            if (!sourceState) { ok = NO; break; }
+            sourceStates[part] = sourceState;
+            NSString *stagedPart = [staging stringByAppendingPathComponent:part];
+            NSUInteger omitted = 0;
+            if (!wq_copy_part_and_verify_noting(src, stagedPart, &omitted, &changed, error)) { ok = NO; break; }
+            if (omitted) omittedSpecial[part] = @(omitted);
+            BOOL stagedExists = NO;
+            NSMutableDictionary<NSString *, NSString *> *listing = [NSMutableDictionary new];
+            NSString *contentHash = WQAppsSupportTreeContentSignatureListing(stagedPart, &stagedExists, listing, error);
+            if (!contentHash || !stagedExists) {
                 ok = NO;
-                if (error && !*error) *error = WQLocalized(@"The app data changed while it was being backed up; no snapshot-consistent copy was made");
+                if (error && !*error) *error = WQLocalized(@"Cannot hash the staged backup part");
                 break;
             }
+            partHashes[part] = contentHash;
+            partListings[part] = listing;
+            [parts addObject:part];
+        }
+        if (ok) {
+            for (NSString *part in backupParts) {
+                NSString *src = wq_part_path(container, part);
+                BOOL sourceExists = NO;
+                NSString *sourceState = WQAppsSupportTreeSignature(src, YES, &sourceExists, error);
+                NSString *before = sourceStates[part] ?: @"<missing>";
+                if (!sourceState || ![before isEqualToString:sourceState]) {
+                    ok = NO;
+                    changed = sourceState != nil;
+                    if (error && !*error) *error = WQLocalized(@"The app data changed while it was being backed up; no snapshot-consistent copy was made");
+                    break;
+                }
+            }
+        }
+        if (ok || !changed) break;
+        // Name what moved since the previous attempt failed the same way.
+        NSMutableDictionary<NSString *, NSDictionary *> *now = [NSMutableDictionary new];
+        for (NSString *part in backupParts) {
+            NSDictionary *items = WQAppsSupportTreeIdentityItems(wq_part_path(container, part));
+            if (items) now[part] = items;
+        }
+        if (changedState) {
+            for (NSString *part in backupParts) {
+                if (!changedState[part] || !now[part]) continue;
+                NSUInteger total = 0;
+                NSArray<NSString *> *lines = WQAppsSupportItemDifferences(changedState[part], now[part],
+                                                                          @"removed", @"added", 10, &total);
+                if (!total) continue;
+                wq_log(@"app backup %@: %@ changed during the copy, %lu item(s):", bundleID, part, (unsigned long)total);
+                for (NSString *line in lines) wq_log(@"  %@", line);
+                if (total > lines.count) wq_log(@"  … and %lu more", (unsigned long)(total - lines.count));
+            }
+        }
+        changedState = now;
+        if (attempt < kAttempts) {
+            wq_log(@"app backup %@: the data changed during the copy (attempt %lu of %lu); trying again",
+                   bundleID, (unsigned long)attempt, (unsigned long)kAttempts);
+            [NSThread sleepForTimeInterval:2.0 * attempt];
+        } else if (error) {
+            *error = WQLocalized(@"The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again");
         }
     }
     NSDate *created = NSDate.date;

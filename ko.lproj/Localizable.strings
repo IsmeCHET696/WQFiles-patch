@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "App Group %@에 백업의 파일이 다시 들어갔습니다. 이전 데이터는 백업 %@(으)로 보관됩니다.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "사본이 원본과 일치하지 않습니다(%@). 모든 차이는 로그에 나와 있습니다";
 "Release Notes" = "릴리스 노트";
+"The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "복사하는 동안 앱이 파일을 계속 변경했습니다. 앱을 닫고(앱 전환기에서 위로 쓸어 넘기기) 잠시 기다린 후 다시 시도하십시오";

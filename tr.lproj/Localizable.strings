@@ -1188,3 +1188,4 @@
 "The App Group %@ holds the backup's files again. The data from before is kept as backup %@.%@" = "%@ Uygulama Grubunda yedeğin dosyaları yeniden var. Önceki veriler %@ yedeği olarak saklanıyor.%@";
 "The copy doesn't match the original (%@); the Log lists every difference" = "Kopya orijinalle eşleşmiyor (%@); tüm farklar Günlük'te listeleniyor";
 "Release Notes" = "Sürüm Notları";
+"The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "Uygulama dosyaları kopyalanırken onları değiştirmeye devam etti. Uygulamayı kapatın (uygulama değiştiricide yukarı kaydırın), biraz bekleyin ve yeniden deneyin";

@@ -230,6 +230,33 @@ static void TestTreeShapeDifferences(void)
     }
 }
 
+// Two identity maps of one tree show what was written in between.
+static void TestTreeIdentityChanges(void)
+{
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *base = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                      [@"WQAppsIdentity-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+    @try {
+        WQCheck([fm createDirectoryAtPath:[base stringByAppendingPathComponent:@"Caches"] withIntermediateDirectories:YES attributes:nil error:nil]);
+        NSData *data = [@"abc" dataUsingEncoding:NSUTF8StringEncoding];
+        WQCheck([data writeToFile:[base stringByAppendingPathComponent:@"keep"] atomically:NO]);
+        WQCheck([data writeToFile:[base stringByAppendingPathComponent:@"Caches/old"] atomically:NO]);
+        NSDictionary *before = WQAppsSupportTreeIdentityItems(base);
+        NSUInteger total = 99;
+        WQCheck(WQAppsSupportItemDifferences(before, WQAppsSupportTreeIdentityItems(base), @"removed", @"added", 10, &total).count == 0 && total == 0);
+        WQCheck([fm removeItemAtPath:[base stringByAppendingPathComponent:@"Caches/old"] error:nil]);
+        WQCheck([data writeToFile:[base stringByAppendingPathComponent:@"Caches/new"] atomically:NO]);
+        NSArray *lines = WQAppsSupportItemDifferences(before, WQAppsSupportTreeIdentityItems(base), @"removed", @"added", 10, &total);
+        // Caches itself changed (its entries), one file went, one came; "keep" didn't.
+        WQCheck(total == 3 && lines.count == 3);
+        WQCheck([lines[0] hasPrefix:@"Caches: folder "]);
+        WQCheck([lines[1] hasPrefix:@"Caches/new: added (file 3 bytes"]);
+        WQCheck([lines[2] hasPrefix:@"Caches/old: removed (file 3 bytes"]);
+    } @finally {
+        [fm removeItemAtPath:base error:nil];
+    }
+}
+
 static void TestImportRoot(void)
 {
     NSFileManager *fm = NSFileManager.defaultManager;
@@ -478,6 +505,7 @@ int main(void)
         TestJournalStates();
         TestTreeSignatures();
         TestTreeShapeDifferences();
+        TestTreeIdentityChanges();
         TestContentListing();
         TestImportRoot();
         TestAppGroups();
