@@ -596,6 +596,110 @@ static inline NSString *WQAppsSupportListingDiffSummary(NSDictionary<NSString *,
             [names componentsJoinedByString:@", "], more];
 }
 
+// One item's listing entry, computed exactly as
+// WQAppsSupportTreeContentSignatureListing records it. nil when the item
+// can't be read or changed while it was read: unlike the backup's own
+// listing, this one is taken from live data, where that is expected.
+static inline NSString *WQAppsSupportItemListingEntry(NSString *root, NSString *relative, const struct stat *itemStat)
+{
+    NSString *itemPath = [root stringByAppendingPathComponent:relative];
+    const char *name = relative.UTF8String;
+    if (!name) return nil;
+    CC_SHA256_CTX ctx;
+    CC_SHA256_Init(&ctx);
+    uint8_t tag = 'C';
+    CC_SHA256_Update(&ctx, &tag, 1);
+    WQAppsSupportHashBlob(&ctx, name, strlen(name));
+    WQAppsSupportHashU64(&ctx, (uint64_t)(itemStat->st_mode & S_IFMT));
+    WQAppsSupportHashU64(&ctx, (uint64_t)(itemStat->st_mode & 07777));
+    WQAppsSupportHashU64(&ctx, (uint64_t)itemStat->st_size);
+    if (S_ISREG(itemStat->st_mode)) {
+        int fd = open(itemPath.fileSystemRepresentation, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+        if (fd < 0) return nil;
+        struct stat after;
+        BOOL ok = fstat(fd, &after) == 0 && S_ISREG(after.st_mode) &&
+            after.st_dev == itemStat->st_dev && after.st_ino == itemStat->st_ino;
+        uint8_t buffer[65536];
+        while (ok) {
+            ssize_t n = read(fd, buffer, sizeof(buffer));
+            if (n < 0) {
+                if (errno == EINTR) continue;
+                ok = NO;
+                break;
+            }
+            if (n == 0) break;
+            CC_SHA256_Update(&ctx, buffer, (CC_LONG)n);
+        }
+        struct stat finalStat;
+        if (ok && (fstat(fd, &finalStat) != 0 || finalStat.st_size != itemStat->st_size ||
+                   finalStat.st_mtimespec.tv_sec != itemStat->st_mtimespec.tv_sec ||
+                   finalStat.st_mtimespec.tv_nsec != itemStat->st_mtimespec.tv_nsec)) ok = NO;
+        close(fd);
+        if (!ok) return nil;
+    } else if (S_ISLNK(itemStat->st_mode)) {
+        char target[PATH_MAX];
+        ssize_t length = readlink(itemPath.fileSystemRepresentation, target, sizeof(target) - 1);
+        if (length < 0 || length >= (ssize_t)sizeof(target) - 1) return nil;
+        WQAppsSupportHashBlob(&ctx, target, (NSUInteger)length);
+    }
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256_Final(digest, &ctx);
+    return WQAppsSupportListingEntry(itemStat->st_mode, itemStat->st_size, digest);
+}
+
+// Compares the live tree at `live` with the listing a backup recorded for
+// that part. Returns sorted relative paths, seen from now:
+//   "changed": in both, but the file, link or kind of item differs
+//   "new":     only in the live tree (a restore removes it)
+//   "deleted": only in the backup (a restore brings it back)
+// plus "unreadable": live files that couldn't be read, so nothing is known.
+// Only files whose size matches the backup's are read; a different size is
+// already an answer. Folders count by presence only: their own entry changes
+// with every file inside. Sockets, pipes and device files are never in a
+// backup and are left out. nil when cancelled or `live` can't be read.
+static inline NSDictionary<NSString *, NSArray<NSString *> *> *WQAppsSupportCompareListingWithTree(
+    NSDictionary *recorded, NSString *live, BOOL (^cancelled)(void), void (^progress)(NSUInteger done, NSUInteger total))
+{
+    struct stat rootStat;
+    if (lstat(live.fileSystemRepresentation, &rootStat) != 0 || !S_ISDIR(rootStat.st_mode)) return nil;
+    NSArray<NSString *> *relativePaths = WQAppsSupportSortedRelativePaths(live);
+    NSMutableArray<NSString *> *changed = [NSMutableArray new], *added = [NSMutableArray new],
+        *deleted = [NSMutableArray new], *unreadable = [NSMutableArray new];
+    NSMutableSet<NSString *> *seen = [NSMutableSet setWithCapacity:relativePaths.count];
+    NSUInteger done = 0;
+    for (NSString *relative in relativePaths) {
+        @autoreleasepool {
+            if (progress && (done % 200) == 0) progress(done, relativePaths.count);
+            done++;
+            struct stat st;
+            NSString *itemPath = [live stringByAppendingPathComponent:relative];
+            if (lstat(itemPath.fileSystemRepresentation, &st) != 0) continue;   // gone since it was listed
+            if (!S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode) && !S_ISLNK(st.st_mode)) continue;
+            [seen addObject:relative];
+            id before = recorded[relative];
+            if (![before isKindOfClass:NSString.class]) { [added addObject:relative]; continue; }
+            NSString *old = before;
+            if (S_ISDIR(st.st_mode)) {
+                if (![old hasPrefix:@"d "]) [changed addObject:relative];
+                continue;
+            }
+            // "<kind> <size> ": a mismatch here needs no reading.
+            char kind = S_ISREG(st.st_mode) ? 'f' : 'l';
+            NSString *shape = [NSString stringWithFormat:@"%c %lld ", kind, (long long)st.st_size];
+            if (![old hasPrefix:shape]) { [changed addObject:relative]; continue; }
+            NSString *now = WQAppsSupportItemListingEntry(live, relative, &st);
+            if (!now) [unreadable addObject:relative];
+            else if (![now isEqualToString:old]) [changed addObject:relative];
+        }
+        if (cancelled && cancelled()) return nil;
+    }
+    for (id key in recorded)
+        if ([key isKindOfClass:NSString.class] && ![seen containsObject:key]) [deleted addObject:key];
+    [deleted sortUsingSelector:@selector(compare:)];
+    if (progress) progress(relativePaths.count, relativePaths.count);
+    return @{ @"changed": changed, @"new": added, @"deleted": deleted, @"unreadable": unreadable };
+}
+
 static inline NSUInteger WQAppsSupportBackupSequence(NSString *name)
 {
     if (![name isKindOfClass:NSString.class] || !name.length) return 0;

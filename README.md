@@ -80,7 +80,16 @@ new files.
 - **Apps**: every app with its data size. Back up an app's **Documents and
   Library**, restore the latest backup (also from **App Backups**: long-press the app → Restore Backup), clear its data (Documents, Library,
   and tmp), open its folder, or share a backup (the latest, or any of them when
-  there are several) as a ZIP over AirDrop, Files, Mail and so on. **Import as Backup…** (tap an app, then choose **File** or **Folder**) turns a folder or ZIP with
+  there are several) as a ZIP over AirDrop, Files, Mail and so on. Before a
+  restore, **Compare with Current Data…** in the restore question lists what
+  changed, was deleted or is new since the backup, so you see what the restore
+  replaces, brings back and removes; nothing is changed by comparing, and the
+  Log gets the full list. A restore first copies the current data so it can
+  be put back. If the app keeps writing and no clean copy can be made after
+  three tries, nothing is changed and WQ Files asks: try again with the app
+  closed, or **Restore Anyway** with a copy taken as it is, in which a file
+  being written at that moment may be incomplete. Such a copy is labelled
+  "taken while the app was writing". **Import as Backup…** (tap an app, then choose **File** or **Folder**) turns a folder or ZIP with
   `Documents`/`Library` (another device's shared backup, another tool's export)
   into a normal verified backup of that app, ready to restore; data that says
   it belongs to a different app asks first. Apps Manager backups (`.adbk`)
@@ -185,7 +194,7 @@ new files.
 - **Allow Deleting** (Settings, on by default): turn it off and nothing
   can be deleted, cleared or cleaned; saving, moving and restoring still work.
 - **Allow Shortcuts to Change Files** (Settings, off by default): see
-  [Shortcuts](#shortcuts). Off, shortcuts can only list folders and get files.
+  [Shortcuts](#shortcuts). Off, shortcuts can only list folders and backups and get files.
 - **Show Item Counts** (Settings, off by default): folders show how many
   items they hold. Every subfolder is listed for this, which slows down
   folders with many subfolders.
@@ -237,7 +246,7 @@ for again after a week. Turning the setting off deletes the downloaded icons.
 
 ## Shortcuts
 
-WQ Files adds ten actions to the Shortcuts app, for shortcuts and automations.
+WQ Files adds thirteen actions to the Shortcuts app, for shortcuts and automations.
 They run without opening WQ Files.
 
 | Action | Takes | Gives |
@@ -252,10 +261,14 @@ They run without opening WQ Files.
 | Delete File or Folder | item path | nothing |
 | Clean App Caches | bundle ID of an app or extension | bytes freed |
 | Back Up App Data | bundle ID of an app | the backup folder |
+| Back Up App Group | identifier of an App Group | the backup folder |
+| List App Backups | bundle ID of an app, or identifier of an App Group | the backup folders, newest first |
+| Restore App Backup | a backup folder | the data folder |
 
 - **Paths** are full paths, as **Copy Path** in the file browser gives them.
-  **Bundle IDs** come from **Copy Bundle ID** in Apps or the Cache Cleaner.
-- **List Folder** and **Get File** always work. Every other action needs
+  **Bundle IDs** come from **Copy Bundle ID** in Apps or the Cache Cleaner,
+  group identifiers from **Copy Identifier** in Apps → App Groups….
+- **List Folder**, **Get File** and **List App Backups** always work. Every other action needs
   **Settings → Allow Shortcuts to Change Files**, which is off until you turn
   it on; Delete and Clean App Caches also need **Allow Deleting**. With the
   switch on, a shortcut or automation changes files without asking each time,
@@ -266,6 +279,11 @@ They run without opening WQ Files.
   roots and WQ Files' own backup storage can't be deleted, moved or renamed.
 - An action that had to wait more than 20 seconds because WQ Files was busy
   (a backup or restore) is not run; run the shortcut again.
+- **Restore App Backup** replaces the data of an app or App Group without
+  asking, so use it with care: the current data is backed up first and put back
+  if anything fails, as in the app. It takes a backup folder from **List App
+  Backups** or a Back Up action, and refuses a backup that is unverified or was
+  changed after it was made; restore those in WQ Files, which asks first.
 - Every action writes a line starting with `shortcut:` to the **Log**.
 
 ## Custom inspectors
