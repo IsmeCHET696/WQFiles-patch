@@ -160,6 +160,7 @@ static const NSUInteger kWQCompareShown = 300;
     NSDictionary *_shownScanResult;
     BOOL _resumeScan;
     BOOL _refreshingBackups;
+    NSString *_listNote;   // what the navigation prompt would say, where the tab bar covers it
 
     NSArray<WQAppItem *> *_apps;
     NSArray<WQAppItem *> *_visibleApps;
@@ -1164,12 +1165,18 @@ static BOOL wq_dir_size_cancellable(NSString *dir, NSString *taskID, WQScanCance
     _status = _scanning ? (_scanTask.paused ? WQLocalized(@"Scan paused") :
         (_scanTask.status.length ? WQLocalized(_scanTask.status) : WQLocalized(@"Scan queued; previous results kept"))) :
         (_scanTask.status.length ? WQLocalized(_scanTask.status) : ([result[@"note"] isKindOfClass:NSString.class] ? result[@"note"] : nil));
+    NSString *prompt = nil;
     if (_scanTask.finishedAt) {
         NSString *date = [NSDateFormatter localizedStringFromDate:_scanTask.finishedAt dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterShortStyle];
-        self.navigationItem.prompt = WQLocalizedFormat(@"Last scanned %@ · Pull to refresh", date);
+        prompt = WQLocalizedFormat(@"Last scanned %@ · Pull to refresh", date);
     }
     _busy = _scanning;
-    if (_scanTask.persistenceFailed) self.navigationItem.prompt = WQLocalized(@"Could not save scan state. Keep WQ Files open.");
+    if (_scanTask.persistenceFailed) prompt = WQLocalized(@"Could not save scan state. Keep WQ Files open.");
+    // The iPad's tab bar sits where the prompt is drawn: the list shows it then.
+    BOOL covered = wq_tab_bar_covers_prompt(self);
+    if (covered) self.navigationItem.prompt = nil;
+    else if (prompt) self.navigationItem.prompt = prompt;
+    _listNote = covered ? prompt : nil;
     if (!_scanning) [self.refreshControl endRefreshing];
     [self.tableView reloadData];
     NSMutableArray *buttons = [NSMutableArray arrayWithObject:[self sortButton]];
@@ -1217,6 +1224,12 @@ static BOOL wq_dir_size_cancellable(NSString *dir, NSString *taskID, WQScanCance
     _scanTask = [WQScanTask taskNamed:@"apps"];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scanTaskChanged:) name:WQScanTaskChangedNotification object:_scanTask];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(storeIconsChanged:) name:WQStoreIconsChangedNotification object:nil];
+    // A resized iPad window moves the tab bar between top and bottom, and
+    // with it the place for the "Last scanned" line.
+    [self registerForTraitChanges:@[UITraitHorizontalSizeClass.class]
+                      withHandler:^(__kindof id<UITraitEnvironment> environment, UITraitCollection *__unused previous) {
+        [environment scanTaskChanged:nil];
+    }];
     [self scanTaskChanged:nil];
     if (!_scanTask.running && !_scanTask.userPaused && (!_scanTask.result || _scanTask.interrupted)) {
         _resumeScan = _scanTask.interrupted;
@@ -1648,6 +1661,12 @@ static void WQAppScanWatch(WQScanCancellation *cancellation, NSUInteger lastSeri
 }
 
 - (NSString *)headerText
+{
+    NSString *text = [self countsText];
+    return _listNote.length ? [NSString stringWithFormat:@"%@\n%@", text, _listNote] : text;
+}
+
+- (NSString *)countsText
 {
     if (_status) return _status;
     unsigned long long total = 0;
