@@ -1189,3 +1189,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "사본이 원본과 일치하지 않습니다(%@). 모든 차이는 로그에 나와 있습니다";
 "Release Notes" = "릴리스 노트";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "복사하는 동안 앱이 파일을 계속 변경했습니다. 앱을 닫고(앱 전환기에서 위로 쓸어 넘기기) 잠시 기다린 후 다시 시도하십시오";
+"WQ Files Quit Unexpectedly" = "WQ Files가 예기치 않게 종료되었습니다";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "마지막 실행이 충돌로 끝났습니다. 충돌 보고서는 로그에 있습니다. GitHub 이슈에 공유하면 원인을 고치는 데 도움이 됩니다.";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "WQ Files에서 공유한 App Group 백업을 선택하십시오. ZIP 파일 또는 압축을 푼 폴더입니다.";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "여러 App Group 백업이 포함되어 있습니다(%@). 대신 이 폴더 중 하나를 선택하십시오.";
+"No App Group backup made by WQ Files was found in it." = "내부에서 WQ Files가 만든 App Group 백업을 찾을 수 없습니다.";
+"Share a Backup… (%lu)" = "백업 공유… (%lu)";
+"Share which backup?" = "어떤 백업을 공유할까요?";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "이것은 앱이 아니라 App Group의 백업입니다. 대신 그룹에서 가져오십시오: App Group… → 해당 그룹 → 백업으로 가져오기…";

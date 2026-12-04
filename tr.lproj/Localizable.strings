@@ -1189,3 +1189,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "Kopya orijinalle eşleşmiyor (%@); tüm farklar Günlük'te listeleniyor";
 "Release Notes" = "Sürüm Notları";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "Uygulama dosyaları kopyalanırken onları değiştirmeye devam etti. Uygulamayı kapatın (uygulama değiştiricide yukarı kaydırın), biraz bekleyin ve yeniden deneyin";
+"WQ Files Quit Unexpectedly" = "WQ Files Beklenmedik Şekilde Kapandı";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "Son çalıştırma bir çökmeyle sona erdi. Çökme raporu Günlük'te. Raporu bir GitHub issue'sunda paylaşmak, nedenin giderilmesine yardımcı olur.";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "WQ Files'tan paylaşılan bir Uygulama Grubu yedeği seçin: ZIP dosyası veya açılmış klasör.";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "Birden fazla Uygulama Grubu yedeği içeriyor (%@). Bunun yerine bu klasörlerden birini seçin.";
+"No App Group backup made by WQ Files was found in it." = "İçinde WQ Files tarafından oluşturulmuş bir Uygulama Grubu yedeği bulunamadı.";
+"Share a Backup… (%lu)" = "Bir Yedeği Paylaş… (%lu)";
+"Share which backup?" = "Hangi yedek paylaşılsın?";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "Bu bir uygulamanın değil, bir Uygulama Grubunun yedeği. Bunun yerine grupta içe aktarın: Uygulama Grupları… → grup → Yedek Olarak İçe Aktar…";

@@ -747,6 +747,14 @@ static inline BOOL WQAppsSupportADBKHasKeychain(NSString *adbkDir)
     return WQAppsSupportIsRegularFile([adbkDir stringByAppendingPathComponent:kWQADBKKeychain]);
 }
 
+// A WQ Files App Group backup: a Group folder next to a backup checklist.
+static inline BOOL WQAppsSupportIsGroupBackupDir(NSString *dir)
+{
+    struct stat part, list;
+    return lstat([dir stringByAppendingPathComponent:kWQGroupBackupPart].fileSystemRepresentation, &part) == 0 && S_ISDIR(part.st_mode) &&
+           lstat([dir stringByAppendingPathComponent:@".wqbackup.plist"].fileSystemRepresentation, &list) == 0 && S_ISREG(list.st_mode);
+}
+
 // The folder inside an import that holds Documents and/or Library: the
 // picked folder itself, or the shallowest one below it (a shared backup ZIP
 // or another tool's export usually wraps them in a folder). Several at the
@@ -764,9 +772,13 @@ static inline NSString *WQAppsSupportImportRoot(NSString *dir, NSString **error)
     }
     NSFileManager *fm = NSFileManager.defaultManager;
     NSArray<NSString *> *level = @[dir];
+    BOOL groupBackup = NO;
     for (int depth = 0; depth <= 3 && level.count; depth++) {
         NSMutableArray<NSString *> *found = [NSMutableArray new], *next = [NSMutableArray new];
         for (NSString *candidate in level) {
+            // An App Group's files often include a Library folder: they are
+            // the group's, never an app's data.
+            if (WQAppsSupportIsGroupBackupDir(candidate)) { groupBackup = YES; continue; }
             BOOL has = NO;
             for (NSString *part in @[@"Documents", @"Library"]) {
                 struct stat st;
@@ -791,7 +803,42 @@ static inline NSString *WQAppsSupportImportRoot(NSString *dir, NSString **error)
         }
         level = next;
     }
-    if (error) *error = WQLocalized(@"No Documents or Library folder was found in it.");
+    if (error) *error = groupBackup
+        ? WQLocalized(@"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…")
+        : WQLocalized(@"No Documents or Library folder was found in it.");
+    return nil;
+}
+
+// The App Group backup inside an import: the picked folder itself, or the
+// shallowest one below it, that holds a Group folder next to a WQ Files backup
+// checklist. Only WQ Files' own group backups are taken: a group folder has
+// no fixed layout to recognize anything else by.
+static inline NSString *WQAppsSupportGroupImportRoot(NSString *dir, NSString **error)
+{
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSArray<NSString *> *level = @[dir];
+    for (int depth = 0; depth <= 3 && level.count; depth++) {
+        NSMutableArray<NSString *> *found = [NSMutableArray new], *next = [NSMutableArray new];
+        for (NSString *candidate in level) {
+            if (WQAppsSupportIsGroupBackupDir(candidate)) { [found addObject:candidate]; continue; }
+            for (NSString *name in [[fm contentsOfDirectoryAtPath:candidate error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
+                if ([name hasPrefix:@"."] || [name isEqualToString:@"__MACOSX"]) continue;
+                NSString *child = [candidate stringByAppendingPathComponent:name];
+                struct stat st;
+                if (lstat(child.fileSystemRepresentation, &st) == 0 && S_ISDIR(st.st_mode)) [next addObject:child];
+            }
+        }
+        if (found.count == 1) return found.firstObject;
+        if (found.count > 1) {
+            NSMutableArray *names = [NSMutableArray new];
+            for (NSString *f in found) [names addObject:[f substringFromIndex:MIN(dir.length + 1, f.length)]];
+            if (error) *error = WQLocalizedFormat(@"It holds several App Group backups (%@). Pick one of these folders instead.",
+                                                       [names componentsJoinedByString:@", "]);
+            return nil;
+        }
+        level = next;
+    }
+    if (error) *error = WQLocalized(@"No App Group backup made by WQ Files was found in it.");
     return nil;
 }
 

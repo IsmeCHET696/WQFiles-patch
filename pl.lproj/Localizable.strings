@@ -1189,3 +1189,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "Kopia nie zgadza się z oryginałem (%@); dziennik zawiera wszystkie różnice";
 "Release Notes" = "Informacje o wydaniu";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "Aplikacja zmieniała swoje pliki podczas kopiowania. Zamknij ją (przesuń w górę w przełączniku aplikacji), odczekaj chwilę i spróbuj ponownie";
+"WQ Files Quit Unexpectedly" = "WQ Files nieoczekiwanie zakończył działanie";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "Ostatnie uruchomienie zakończyło się awarią. Raport o awarii jest w Logu. Udostępnienie go w zgłoszeniu na GitHubie pomaga usunąć przyczynę.";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "Wybierz kopię zapasową App Group udostępnioną z WQ Files: plik ZIP albo rozpakowany folder.";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "Zawiera kilka kopii zapasowych App Groups (%@). Wybierz zamiast tego jeden z tych folderów.";
+"No App Group backup made by WQ Files was found in it." = "Nie znaleziono w nim kopii zapasowej App Group utworzonej przez WQ Files.";
+"Share a Backup… (%lu)" = "Udostępnij kopię… (%lu)";
+"Share which backup?" = "Którą kopię zapasową udostępnić?";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "To kopia zapasowa App Group, a nie aplikacji. Zaimportuj ją w grupie: App Groups… → grupa → Importuj jako kopię zapasową…";

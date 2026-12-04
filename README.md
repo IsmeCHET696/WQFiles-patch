@@ -79,8 +79,8 @@ new files.
 
 - **Apps**: every app with its data size. Back up an app's **Documents and
   Library**, restore the latest backup (also from **App Backups**: long-press the app → Restore Backup), clear its data (Documents, Library,
-  and tmp), open its folder, or share a backup as a ZIP over AirDrop, Files,
-  Mail and so on. **Import as Backup…** (tap an app, then choose **File** or **Folder**) turns a folder or ZIP with
+  and tmp), open its folder, or share a backup (the latest, or any of them when
+  there are several) as a ZIP over AirDrop, Files, Mail and so on. **Import as Backup…** (tap an app, then choose **File** or **Folder**) turns a folder or ZIP with
   `Documents`/`Library` (another device's shared backup, another tool's export)
   into a normal verified backup of that app, ready to restore; data that says
   it belongs to a different app asks first. Apps Manager backups (`.adbk`)
@@ -89,6 +89,9 @@ new files.
   (tap an app) lists the App Group folders whose names match the app, such
   as `group.net.whatsapp.WhatsApp.shared`, with their sizes. Back each one up,
   or all of them, restore a group's backup, or share it like an app backup.
+  A group has its own **Import as Backup…**, which takes a group backup shared
+  from WQ Files (its ZIP or the unpacked folder), so groups can move to another
+  device as well; an app's import refuses a group backup and says so.
   Some apps keep most of their data there. iOS doesn't say which app a group
   belongs to, so the match is by name, and other apps from the same developer
   can share a group: restoring it changes it for all of them, so WQ Files
@@ -175,6 +178,10 @@ new files.
     JavaScript/TypeScript, Java/Kotlin, Go, Rust, Python, shell, Ruby, Lua;
     up to 1 MB).
 - **Log**: file writes, backups, deletions, restores and errors the app handled, plus the App Group it received.
+  If WQ Files crashed, the next start says so and puts a crash report into the
+  Log: the exception or signal, the stack, and for an exception the last Log
+  lines before it. Nothing is sent anywhere; share the Log in an issue if you
+  want the cause looked at.
 - **Allow Deleting** (Settings, on by default): turn it off and nothing
   can be deleted, cleared or cleaned; saving, moving and restoring still work.
 - **Allow Shortcuts to Change Files** (Settings, off by default): see

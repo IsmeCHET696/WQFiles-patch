@@ -1185,3 +1185,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "コピーが元と一致しません（%@）。すべての違いはログに記載されています";
 "Release Notes" = "リリースノート";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "コピー中にアプリがファイルを変更し続けました。アプリを閉じて（Appスイッチャーで上にスワイプ）、少し待ってからもう一度お試しください";
+"WQ Files Quit Unexpectedly" = "WQ Files が予期せず終了しました";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "前回の実行はクラッシュで終了しました。クラッシュレポートはログにあります。GitHub の issue で共有すると、原因の修正に役立ちます。";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "WQ Files から共有された App グループのバックアップを選んでください。ZIP ファイルまたは展開したフォルダです。";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "複数の App グループのバックアップが含まれています（%@）。代わりにこれらのフォルダのいずれかを選んでください。";
+"No App Group backup made by WQ Files was found in it." = "WQ Files が作成した App グループのバックアップが見つかりませんでした。";
+"Share a Backup… (%lu)" = "バックアップを共有…（%lu）";
+"Share which backup?" = "どのバックアップを共有しますか？";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "これはアプリではなく App グループのバックアップです。代わりにグループで読み込んでください：App グループ… → 対象のグループ → バックアップとして読み込む…";

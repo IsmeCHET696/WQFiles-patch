@@ -257,6 +257,58 @@ static void TestTreeIdentityChanges(void)
     }
 }
 
+// An App Group backup shared from WQ Files, as Import as Backup finds it.
+static void TestGroupImportRoot(void)
+{
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *base = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                      [@"WQGroupImportRoot-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+    void (^mk)(NSString *) = ^(NSString *rel) {
+        [fm createDirectoryAtPath:[base stringByAppendingPathComponent:rel] withIntermediateDirectories:YES attributes:nil error:nil];
+    };
+    void (^checklist)(NSString *, NSString *) = ^(NSString *rel, NSString *groupID) {
+        [@{@"BundleID": groupID, @"Kind": @"AppGroup"} writeToFile:[[base stringByAppendingPathComponent:rel]
+                                                                   stringByAppendingPathComponent:@".wqbackup.plist"] atomically:YES];
+    };
+    NSString *error = nil;
+    // The backup folder itself.
+    mk(@"direct/Group/Library");
+    checklist(@"direct", @"group.com.example.app");
+    NSString *direct = [base stringByAppendingPathComponent:@"direct"];
+    WQCheck([WQAppsSupportGroupImportRoot(direct, &error) isEqualToString:direct]);
+    WQCheck([WQAppsSupportImportDeclaredBundle(direct) isEqualToString:@"group.com.example.app"]);
+    // Wrapped in the folder a shared ZIP unpacks to.
+    mk(@"zip/group.com.example.app 2026-12-04/Group");
+    mk(@"zip/__MACOSX/x/Group");
+    checklist(@"zip/group.com.example.app 2026-12-04", @"group.com.example.app");
+    WQCheck([WQAppsSupportGroupImportRoot([base stringByAppendingPathComponent:@"zip"], &error)
+             isEqualToString:[base stringByAppendingPathComponent:@"zip/group.com.example.app 2026-12-04"]]);
+    // A folder named Group without a checklist is someone's own folder; an
+    // app backup is not a group backup.
+    mk(@"plain/Group/files");
+    error = nil;
+    WQCheck(WQAppsSupportGroupImportRoot([base stringByAppendingPathComponent:@"plain"], &error) == nil && error.length);
+    mk(@"app/Documents"); mk(@"app/Library");
+    checklist(@"app", @"com.example.app");
+    error = nil;
+    WQCheck(WQAppsSupportGroupImportRoot([base stringByAppendingPathComponent:@"app"], &error) == nil && error.length);
+    // And the other way round: the group's own Library is not an app's.
+    error = nil;
+    WQCheck(WQAppsSupportImportRoot(direct, &error) == nil && [error containsString:@"App Group"]);
+    error = nil;
+    WQCheck(WQAppsSupportImportRoot([base stringByAppendingPathComponent:@"zip"], &error) == nil && [error containsString:@"App Group"]);
+    // Two backups side by side: the caller has to pick one.
+    mk(@"two/a/Group"); mk(@"two/b/Group");
+    checklist(@"two/a", @"group.com.example.app"); checklist(@"two/b", @"group.com.example.other");
+    error = nil;
+    WQCheck(WQAppsSupportGroupImportRoot([base stringByAppendingPathComponent:@"two"], &error) == nil);
+    WQCheck([error containsString:@"a, b"]);
+    // A checklist that is a folder, or a Group that is a file, is not a backup.
+    mk(@"odd/.wqbackup.plist"); mk(@"odd/Group");
+    WQCheck(WQAppsSupportGroupImportRoot([base stringByAppendingPathComponent:@"odd"], NULL) == nil);
+    [fm removeItemAtPath:base error:nil];
+}
+
 static void TestImportRoot(void)
 {
     NSFileManager *fm = NSFileManager.defaultManager;
@@ -508,6 +560,7 @@ int main(void)
         TestTreeIdentityChanges();
         TestContentListing();
         TestImportRoot();
+        TestGroupImportRoot();
         TestAppGroups();
         if (failures) {
             fprintf(stderr, "%d Apps regression check(s) failed\n", failures);

@@ -1499,9 +1499,8 @@ static void WQAppScanWatch(WQScanCancellation *cancellation, NSUInteger lastSeri
         [sheet addAction:wq_alert_action(title, UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
             [self pickBackupToRestore:app from:[tableView cellForRowAtIndexPath:indexPath]];
         })];
-        [sheet addAction:wq_alert_action(WQLocalized(@"Share Latest Backup (AirDrop…)"), UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
-            UITableViewCell *c = [tableView cellForRowAtIndexPath:indexPath];
-            wq_share_folder(self, latest, [NSString stringWithFormat:@"%@ %@", app.name, latest.lastPathComponent], c);
+        [sheet addAction:wq_alert_action([self shareBackupTitle:app], UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
+            [self pickBackupToShare:app from:[tableView cellForRowAtIndexPath:indexPath]];
         })];
     }
     if (wq_deleting_allowed()) {
@@ -1537,7 +1536,8 @@ static void WQAppScanWatch(WQScanCancellation *cancellation, NSUInteger lastSeri
     // Files and folders are asked for separately: one picker for both left
     // nothing selectable on some devices (issue #72).
     UIAlertController *ask = wq_alert_controller(WQLocalized(@"Import as Backup…"),
-        WQLocalized(@"Choose a ZIP or Apps Manager .adbk file, or a folder that holds Documents or Library."),
+        app.isGroup ? WQLocalized(@"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder.")
+                    : WQLocalized(@"Choose a ZIP or Apps Manager .adbk file, or a folder that holds Documents or Library."),
         UIAlertControllerStyleActionSheet);
     [ask addAction:wq_alert_action(WQLocalized(@"File"), UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
         [self presentImportPickerFor:app folder:NO];
@@ -1607,6 +1607,7 @@ static void wq_import_discard_copy(NSURL *url)
 {
     [self setBusy:YES status:WQLocalizedFormat(@"Importing a backup of %@…", app.name)];
     NSString *bundleID = app.bundleID;
+    BOOL group = app.isGroup;
     dispatch_async(wq_io(), ^{
         BOOL scoped = [url startAccessingSecurityScopedResource];
         __block NSString *error = nil, *dest = nil;
@@ -1640,7 +1641,8 @@ static void wq_import_discard_copy(NSURL *url)
                 skippedLinks = skipped;
                 source = work;
             }
-            NSString *root = WQAppsSupportImportRoot(source, &error);
+            // An App Group backup keeps the group's files in its Group folder.
+            NSString *root = group ? WQAppsSupportGroupImportRoot(source, &error) : WQAppsSupportImportRoot(source, &error);
             if (!root) return;
             // Every identity declaration counts: a manifest naming this app
             // must not hide container metadata naming another one.
@@ -1652,14 +1654,15 @@ static void wq_import_discard_copy(NSURL *url)
             }
             BOOL foreign = declared.count > 1 || (declared.count == 1 && ![declared.firstObject isEqualToString:bundleID]);
             if (foreign && ![[NSSet setWithArray:confirmed ?: @[]] isEqualToSet:[NSSet setWithArray:declared]]) return;   // ask first
-            ignored = WQAppsSupportImportIgnored(root);
-            NSString *adbkDir = WQAppsSupportADBKDir(source, root);
+            if (!group) ignored = WQAppsSupportImportIgnored(root);
+            NSString *adbkDir = group ? nil : WQAppsSupportADBKDir(source, root);
             if (adbkDir) {
                 adbkGroups = WQAppsSupportADBKGroups(adbkDir);
                 adbkKeychain = WQAppsSupportADBKHasKeychain(adbkDir);
             }
             NSDictionary *extra = foreign ? @{ @"ImportDeclaredBundleIDs": declared } : nil;
-            dest = wq_make_backup_from(bundleID, root, kBackupReasonImported, extra, nil, &error);
+            dest = wq_make_backup_from(bundleID, group ? [root stringByAppendingPathComponent:kWQGroupBackupPart] : root,
+                                       kBackupReasonImported, extra, nil, &error);
         }];
         if (coordinationError && !error && !dest) error = coordinationError.localizedDescription;
         if (scoped) [url stopAccessingSecurityScopedResource];
@@ -1674,7 +1677,7 @@ static void wq_import_discard_copy(NSURL *url)
         // An import may hold one part only; restoring it leaves the other alone.
         NSMutableArray<NSString *> *absent = [NSMutableArray new];
         for (NSString *part in kAppBackupParts())
-            if (dest && ![fm fileExistsAtPath:[dest stringByAppendingPathComponent:part]]) [absent addObject:part];
+            if (dest && !group && ![fm fileExistsAtPath:[dest stringByAppendingPathComponent:part]]) [absent addObject:part];
         if (adbkGroups.count || adbkKeychain)
             wq_log(@"import backup %@: Apps Manager backup; App Groups not imported: %@; keychain items: %@", bundleID,
                    adbkGroups.count ? [adbkGroups componentsJoinedByString:@", "] : @"none", adbkKeychain ? @"not imported" : @"none");
@@ -1859,10 +1862,14 @@ static void wq_import_discard_copy(NSURL *url)
         [sheet addAction:wq_alert_action(title, UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
             [self pickBackupToRestore:group from:source];
         })];
-        [sheet addAction:wq_alert_action(WQLocalized(@"Share Latest Backup (AirDrop…)"), UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
-            wq_share_folder(self, latest, [NSString stringWithFormat:@"%@ %@", group.bundleID, latest.lastPathComponent], source);
+        [sheet addAction:wq_alert_action([self shareBackupTitle:group], UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
+            [self pickBackupToShare:group from:source];
         })];
     }
+    // The way in for a group backup shared from another device.
+    [sheet addAction:wq_alert_action(WQLocalized(@"Import as Backup…"), UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
+        [self pickImportFor:group from:source];
+    })];
     [sheet addAction:wq_alert_action(WQLocalized(@"Open Data Folder"), UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
         [self.navigationController pushViewController:[[WQDirViewController alloc] initWithPath:group.container title:group.bundleID] animated:YES];
     })];
@@ -1952,6 +1959,32 @@ static void wq_import_discard_copy(NSURL *url)
     for (NSDictionary *__unused b in backups) {
         [sheet addAction:wq_alert_action(wq_backup_label(b), UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) { [self confirmRestore:app from:b]; })];
     }
+    [sheet addAction:wq_alert_action(WQLocalized(@"Cancel"), UIAlertActionStyleCancel, nil)];
+    sheet.popoverPresentationController.sourceView = source ?: self.view;
+    sheet.popoverPresentationController.sourceRect = (source ?: self.view).bounds;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
+// Sharing: the newest backup when there is one, otherwise any of them. The
+// ZIP is what Import as Backup takes on another device.
+- (NSString *)shareBackupTitle:(WQAppItem *)app
+{
+    return app.backups.count > 1 ? WQLocalizedFormat(@"Share a Backup… (%lu)", (unsigned long)app.backups.count)
+                                 : WQLocalized(@"Share Latest Backup (AirDrop…)");
+}
+
+- (void)pickBackupToShare:(WQAppItem *)app from:(UIView *)source
+{
+    NSArray *backups = app.backups;
+    NSString *name = app.isGroup ? app.bundleID : app.name;
+    void (^share)(NSDictionary *) = ^(NSDictionary *backup) {
+        NSString *path = backup[@"path"];
+        wq_share_folder(self, path, [NSString stringWithFormat:@"%@ %@", name, path.lastPathComponent], source);
+    };
+    if (backups.count <= 1) { if (backups.firstObject) share(backups.firstObject); return; }
+    UIAlertController *sheet = wq_alert_controller(WQLocalized(@"Share which backup?"), WQVerbatim(name), UIAlertControllerStyleActionSheet);
+    for (NSDictionary *b in backups)
+        [sheet addAction:wq_alert_action(wq_backup_label(b), UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) { share(b); })];
     [sheet addAction:wq_alert_action(WQLocalized(@"Cancel"), UIAlertActionStyleCancel, nil)];
     sheet.popoverPresentationController.sourceView = source ?: self.view;
     sheet.popoverPresentationController.sourceRect = (source ?: self.view).bounds;

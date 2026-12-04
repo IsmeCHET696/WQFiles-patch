@@ -1189,3 +1189,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "Bản sao không khớp với bản gốc (%@); Nhật ký liệt kê mọi khác biệt";
 "Release Notes" = "Ghi chú phát hành";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "Ứng dụng liên tục thay đổi tệp của nó trong khi sao chép. Hãy đóng ứng dụng (vuốt lên trong trình chuyển đổi ứng dụng), đợi một lát rồi thử lại";
+"WQ Files Quit Unexpectedly" = "WQ Files đã thoát đột ngột";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "Lần chạy trước đã kết thúc do sự cố. Báo cáo sự cố nằm trong Nhật ký. Chia sẻ báo cáo trong một issue trên GitHub sẽ giúp khắc phục nguyên nhân.";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "Chọn một bản sao lưu Nhóm ứng dụng được chia sẻ từ WQ Files: tệp ZIP hoặc thư mục đã giải nén.";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "Nó chứa một vài bản sao lưu Nhóm ứng dụng (%@). Thay vào đó hãy chọn một trong các thư mục này.";
+"No App Group backup made by WQ Files was found in it." = "Không tìm thấy bản sao lưu Nhóm ứng dụng nào do WQ Files tạo trong đó.";
+"Share a Backup… (%lu)" = "Chia sẻ một Bản sao lưu… (%lu)";
+"Share which backup?" = "Chia sẻ bản sao lưu nào?";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "Đây là bản sao lưu của một Nhóm ứng dụng, không phải của ứng dụng. Thay vào đó hãy nhập trong nhóm: Nhóm ứng dụng… → nhóm đó → Nhập dưới dạng Bản sao lưu…";

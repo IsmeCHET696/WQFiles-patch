@@ -1189,3 +1189,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "副本与原件不一致（%@）；所有差异已列在日志中";
 "Release Notes" = "版本说明";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "复制期间该应用一直在更改其文件。请关闭该应用（在应用切换器中将其上滑），稍等片刻后重试";
+"WQ Files Quit Unexpectedly" = "WQ Files 意外退出";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "上次运行以崩溃结束。崩溃报告已写入日志。在 GitHub issue 中分享它有助于修复问题。";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "选择从 WQ Files 分享的应用组备份：ZIP 文件或解压后的文件夹。";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "其中包含多个应用组备份（%@）。请改为选择其中一个文件夹。";
+"No App Group backup made by WQ Files was found in it." = "其中没有找到由 WQ Files 创建的应用组备份。";
+"Share a Backup… (%lu)" = "分享备份…（%lu）";
+"Share which backup?" = "分享哪个备份？";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "这是应用组的备份，而不是 App 的备份。请改为在该应用组中导入：应用组… → 该应用组 → 导入为备份…";

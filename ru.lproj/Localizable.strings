@@ -1189,3 +1189,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "Копия не совпадает с оригиналом (%@); все различия перечислены в журнале";
 "Release Notes" = "Примечания к выпуску";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "Приложение продолжало изменять свои файлы во время копирования. Закройте его (смахните в переключателе приложений), подождите немного и повторите попытку";
+"WQ Files Quit Unexpectedly" = "WQ Files неожиданно завершил работу";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "Прошлый запуск завершился сбоем. Отчёт о сбое находится в журнале. Если приложить его к issue на GitHub, причину будет проще исправить.";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "Выберите резервную копию группы приложений, отправленную из WQ Files: ZIP-файл или распакованную папку.";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "Здесь несколько резервных копий групп приложений (%@). Выберите одну из этих папок.";
+"No App Group backup made by WQ Files was found in it." = "Внутри не найдена резервная копия группы приложений, созданная WQ Files.";
+"Share a Backup… (%lu)" = "Отправить копию… (%lu)";
+"Share which backup?" = "Какую резервную копию отправить?";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "Это резервная копия группы приложений, а не приложения. Импортируйте её в группе: Группы приложений… → группа → Импортировать как резервную копию…";

@@ -1189,3 +1189,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "สำเนาไม่ตรงกับต้นฉบับ (%@) บันทึกแสดงความแตกต่างทั้งหมด";
 "Release Notes" = "บันทึกประจำรุ่น";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "แอปเปลี่ยนไฟล์ของตัวเองอยู่ตลอดระหว่างการคัดลอก ปิดแอป (ปัดขึ้นในตัวสลับแอป) รอสักครู่แล้วลองอีกครั้ง";
+"WQ Files Quit Unexpectedly" = "WQ Files ปิดตัวลงโดยไม่คาดคิด";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "การใช้งานครั้งล่าสุดจบลงด้วยการแครช รายงานการแครชอยู่ในบันทึก การแชร์รายงานใน issue บน GitHub ช่วยให้แก้ไขสาเหตุได้";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "เลือกข้อมูลสำรองของ App Group ที่แชร์จาก WQ Files: ไฟล์ ZIP หรือโฟลเดอร์ที่แตกไฟล์แล้ว";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "มีข้อมูลสำรองของ App Group หลายชุด (%@) ให้เลือกโฟลเดอร์ใดโฟลเดอร์หนึ่งแทน";
+"No App Group backup made by WQ Files was found in it." = "ไม่พบข้อมูลสำรองของ App Group ที่สร้างโดย WQ Files ในนั้น";
+"Share a Backup… (%lu)" = "แชร์ข้อมูลสำรอง… (%lu)";
+"Share which backup?" = "แชร์ข้อมูลสำรองใด";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "นี่คือข้อมูลสำรองของ App Group ไม่ใช่ของแอป ให้นำเข้าในกลุ่มแทน: App Group… → กลุ่มนั้น → นำเข้าเป็นข้อมูลสำรอง…";

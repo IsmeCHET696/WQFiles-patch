@@ -1185,3 +1185,11 @@
 "The copy doesn't match the original (%@); the Log lists every difference" = "النسخة لا تطابق الأصل (%@)؛ يسرد السجل كل الاختلافات";
 "Release Notes" = "ملاحظات الإصدار";
 "The app kept changing its files while they were copied. Close it (swipe it away in the app switcher), wait a moment and try again" = "ظل التطبيق يغيّر ملفاته أثناء نسخها. أغلقه (اسحبه للأعلى في مبدّل التطبيقات)، وانتظر قليلًا ثم حاول مرة أخرى";
+"WQ Files Quit Unexpectedly" = "توقف WQ Files بشكل غير متوقع";
+"The last run ended in a crash. The crash report is in the Log. Sharing it in a GitHub issue helps to get the cause fixed." = "انتهى التشغيل الأخير بتعطل. تقرير التعطل موجود في السجل. مشاركته في بلاغ على GitHub تساعد على إصلاح السبب.";
+"Choose an App Group backup shared from WQ Files: its ZIP file, or the unpacked folder." = "اختر نسخة احتياطية لمجموعة تطبيقات تمت مشاركتها من WQ Files: ملف ZIP أو المجلد بعد فك ضغطه.";
+"It holds several App Group backups (%@). Pick one of these folders instead." = "يحتوي على عدة نسخ احتياطية لمجموعات تطبيقات (%@). اختر أحد هذه المجلدات بدلًا من ذلك.";
+"No App Group backup made by WQ Files was found in it." = "لم يُعثر فيه على نسخة احتياطية لمجموعة تطبيقات أنشأها WQ Files.";
+"Share a Backup… (%lu)" = "مشاركة نسخة احتياطية… (%lu)";
+"Share which backup?" = "أي نسخة احتياطية تريد مشاركتها؟";
+"This is a backup of an App Group, not of an app. Import it in the group instead: App Groups… → the group → Import as Backup…" = "هذه نسخة احتياطية لمجموعة تطبيقات وليست لتطبيق. استوردها من المجموعة بدلًا من ذلك: مجموعات التطبيقات… ← المجموعة ← استيراد كنسخة احتياطية…";
