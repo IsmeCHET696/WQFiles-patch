@@ -306,6 +306,9 @@ a week. Turning the setting off deletes the downloaded icons.
 WQ Files adds thirteen actions to the Shortcuts app, for shortcuts and automations.
 They run without opening WQ Files.
 
+**Step by step:** [Clean caches with Shortcuts](docs/clean-caches-with-shortcuts.md)
+builds a shortcut that cleans the apps you choose, by tap or every night.
+
 | Action | Takes | Gives |
 |---|---|---|
 | List Folder | folder path | the paths of its items |
